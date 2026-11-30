@@ -49,6 +49,48 @@ const coding_by_language = defineTable({
   indexes: [{ on: ["date", "language"], unique: true }],
 });
 
+const ai_coding_day = defineTable({
+  columns: {
+    date: column.number({ primaryKey: true }),
+    ai_lines_added: column.number({ default: 0 }),
+    ai_lines_removed: column.number({ default: 0 }),
+    ai_edits: column.number({ default: 0 }),
+    human_lines_added: column.number({ default: 0 }),
+    human_chars: column.number({ default: 0 }),
+    ai_sessions: column.number({ default: 0 }),
+    ai_seconds: column.number({ default: 0 }),
+  },
+});
+
+const ai_by_model = defineTable({
+  columns: {
+    date: column.number(),
+    model: column.text(),
+    sessions: column.number({ default: 0 }),
+    edits: column.number({ default: 0 }),
+    lines_added: column.number({ default: 0 }),
+    input_tokens: column.number({ default: 0 }),
+    output_tokens: column.number({ default: 0 }),
+    cached_tokens: column.number({ default: 0 }),
+  },
+  indexes: [{ on: ["date", "model"], unique: true }],
+});
+
+const ai_by_model_host = defineTable({
+  columns: {
+    date: column.number(),
+    host: column.text(),
+    model: column.text(),
+    sessions: column.number({ default: 0 }),
+    edits: column.number({ default: 0 }),
+    lines_added: column.number({ default: 0 }),
+    input_tokens: column.number({ default: 0 }),
+    output_tokens: column.number({ default: 0 }),
+    cached_tokens: column.number({ default: 0 }),
+  },
+  indexes: [{ on: ["date", "host", "model"], unique: true }],
+});
+
 // https://astro.build/db/config
 export default defineDb({
   tables: {
@@ -56,5 +98,8 @@ export default defineDb({
     stats_hour,
     stats_day,
     coding_by_language,
+    ai_coding_day,
+    ai_by_model,
+    ai_by_model_host,
   },
 });

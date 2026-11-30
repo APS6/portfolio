@@ -2,7 +2,6 @@
     import {
         Area,
         Axis,
-        Calendar,
         Chart,
         Group,
         Highlight,
@@ -11,12 +10,12 @@
         Text,
         Tooltip,
     } from "layerchart";
-    import { scaleThreshold, scaleUtc } from "d3-scale";
-    import { timeWeek, timeYear } from "d3-time";
+    import { scaleUtc } from "d3-scale";
     import { utcFormat } from "d3-time-format";
     import { onMount } from "svelte";
     import { fly } from "svelte/transition";
     import { actions } from "astro:actions";
+    import AiStats from "./ai-stats.svelte";
 
     export let available = true;
     export let totals;
@@ -24,6 +23,10 @@
     export let codingByLanguage;
     export let heatmapDays;
     export let heatmapCodingByLanguage;
+    export let heatmapAiDays = [];
+    export let aiModels = [];
+    export let aiModelHosts = [];
+    export let aiDays = [];
     let tickCount = 15;
 
     const durationOptions = [
@@ -57,6 +60,9 @@
             totals = data.totals;
             hours = data.hours;
             codingByLanguage = data.codingByLanguage;
+            aiModels = data.aiModels ?? aiModels;
+            aiModelHosts = data.aiModelHosts ?? aiModelHosts;
+            aiDays = data.aiDays ?? aiDays;
         } else {
             const { data, error } = await actions.fetchDays(
                 selectedDuration.value,
@@ -68,6 +74,9 @@
             totals = data.totals;
             days = data.days;
             codingByLanguage = data.codingByLanguage;
+            aiModels = data.aiModels ?? aiModels;
+            aiModelHosts = data.aiModelHosts ?? aiModelHosts;
+            aiDays = data.aiDays ?? aiDays;
         }
     };
 
@@ -119,7 +128,11 @@
     const numberFormat = new Intl.NumberFormat("en-US");
 
     const gitHeatmapColors = ["#403d52", "#9be9a8", "#40c463", "#216e39"];
-    const codeHeatmapColors = ["#403d52", "#b9d3ff", "#6aa9ff", "#2f6fed"];
+    const codingHeatPalettes = {
+        combined: ["#403d52", "#1e3a5f", "#2f6fed", "#6aa9ff"],
+        editor: ["#403d52", "#5a2d3a", "#a85269", "#ebbcba"],
+        ai: ["#403d52", "#5c411c", "#a87228", "#e6a953"],
+    };
 
     const formatMetricValue = (metric, value) => {
         if (value == null) return "0";
@@ -250,19 +263,32 @@
     };
 
     let activitySeriesData = [];
-    let commitHeatmapData = [];
-    let codingHeatmapData = [];
-    let commitHeatmapWindowData = [];
-    let codingHeatmapWindowData = [];
     let commitHeatmapByDate = new Map();
-    let codingHeatmapByDate = new Map();
-    let heatmapCellSize = 24;
-    let heatmapWeekOffset = 0;
-    let heatmapWeekSpan = 1;
-    const heatmapMonths = 3;
-    let heatmapEndBase = new Date();
-    let heatmapStart = new Date();
-    let heatmapEnd = new Date();
+    let editorHeatmapByDate = new Map();
+    let aiHeatmapByDate = new Map();
+    let codingHeatMode = "combined"; // "combined" | "editor" | "ai"
+    let codingHeatmapMax = 1;
+    let commitHeatmapMax = 1;
+    let yearWeeks = [];
+    let yearMonthLabels = [];
+    let hoveredCommitCell = null;
+    let hoveredCodingCell = null;
+
+    function getHeatColor(val, thresholds, colors) {
+        if (!val || val <= 0) return colors[0];
+        for (let i = thresholds.length - 1; i >= 0; i--) {
+            if (val >= thresholds[i]) return colors[i + 1];
+        }
+        return colors[0];
+    }
+
+    function getHeatRatioColor(val, maxVal, colors) {
+        if (!val || val <= 0) return colors[0];
+        const ratio = val / Math.max(maxVal, 1);
+        if (ratio < 0.25) return colors[1];
+        if (ratio < 0.6) return colors[2];
+        return colors[3];
+    }
 
     $: timeSeriesRows = useHourly ? (hours ?? []) : (days ?? []);
     $: filledTimeSeriesRows = buildFilledRows(
@@ -361,67 +387,101 @@
         coding_minutes: row.coding_minutes ?? 0,
     }));
 
-    $: commitHeatmapData = (heatmapDaysSource ?? []).map((day) => ({
-        date: normalizeHeatmapDate(day.timestamp),
-        value: day.git_commits ?? 0,
-    }));
-
-    $: codingHeatmapData = (heatmapDaysSource ?? []).map((day) => ({
-        date: normalizeHeatmapDate(day.timestamp),
-        value: heatmapCodingMinutesByDate.get(day.timestamp) ?? 0,
-    }));
-
     $: {
         commitHeatmapByDate = new Map();
-        for (const day of commitHeatmapData) {
-            commitHeatmapByDate.set(formatDateKey(day.date), day.value ?? 0);
+        let maxC = 1;
+        for (const day of heatmapDaysSource ?? []) {
+            const c = day.git_commits ?? 0;
+            commitHeatmapByDate.set(
+                formatDateKey(normalizeHeatmapDate(day.timestamp)),
+                c,
+            );
+            if (c > maxC) maxC = c;
+        }
+        commitHeatmapMax = maxC;
+    }
+
+    $: {
+        editorHeatmapByDate = new Map();
+        for (const [ts, mins] of heatmapCodingMinutesByDate.entries()) {
+            editorHeatmapByDate.set(
+                formatDateKey(normalizeHeatmapDate(ts)),
+                Math.round(mins ?? 0),
+            );
         }
     }
 
     $: {
-        codingHeatmapByDate = new Map();
-        for (const day of codingHeatmapData) {
-            codingHeatmapByDate.set(formatDateKey(day.date), day.value ?? 0);
+        aiHeatmapByDate = new Map();
+        const aiSrc = (heatmapAiDays && heatmapAiDays.length > 0) ? heatmapAiDays : (aiDays ?? []);
+        for (const day of aiSrc) {
+            const mins = Math.round((day.ai_seconds ?? 0) / 60);
+            aiHeatmapByDate.set(formatDateKey(normalizeHeatmapDate(day.date)), mins);
         }
     }
 
-    heatmapEnd.setUTCHours(0, 0, 0, 0);
-    heatmapEnd.setUTCDate(heatmapEnd.getUTCDate() + 1);
+    $: activeCodingPalette = codingHeatPalettes[codingHeatMode] || codingHeatPalettes.combined;
+
+    $: codingHeatmapMax = (() => {
+        let maxM = 1;
+        for (const w of yearWeeks) {
+            for (const d of w.days) {
+                const ed = editorHeatmapByDate.get(d.key) ?? 0;
+                const ai = aiHeatmapByDate.get(d.key) ?? 0;
+                const v = codingHeatMode === "editor" ? ed : codingHeatMode === "ai" ? ai : ed + ai;
+                if (v > maxM) maxM = v;
+            }
+        }
+        return maxM;
+    })();
+
     $: {
-        heatmapEndBase =
-            commitHeatmapData[commitHeatmapData.length - 1]?.date ?? new Date();
-        heatmapStart = new Date(heatmapEndBase);
-        heatmapStart.setUTCDate(1);
-        heatmapStart.setUTCMonth(
-            heatmapStart.getUTCMonth() - (heatmapMonths - 1),
-        );
-        if (heatmapStart.getUTCFullYear() !== heatmapEndBase.getUTCFullYear()) {
-            heatmapStart.setUTCFullYear(heatmapEndBase.getUTCFullYear(), 0, 1);
+        const lastTs =
+            (heatmapDaysSource ?? []).length > 0
+                ? heatmapDaysSource[heatmapDaysSource.length - 1].timestamp
+                : Math.floor(Date.now() / 1000);
+        const endDate = normalizeHeatmapDate(lastTs);
+        const startApprox = new Date(endDate);
+        startApprox.setUTCDate(startApprox.getUTCDate() - 364);
+        // Align start to Sunday (UTC day 0) for a clean 52-53 week grid
+        const gridStart = new Date(startApprox);
+        gridStart.setUTCDate(gridStart.getUTCDate() - gridStart.getUTCDay());
+
+        const weeks = [];
+        const months = [];
+        let lastMonth = -1;
+        const cur = new Date(gridStart);
+        let colIdx = 0;
+        while (cur <= endDate) {
+            const week = [];
+            for (let row = 0; row < 7; row++) {
+                if (cur <= endDate) {
+                    const key = formatDateKey(cur);
+                    const month = cur.getUTCMonth();
+                    if (month !== lastMonth && (colIdx === 0 || cur.getUTCDate() <= 7)) {
+                        if (colIdx > 0 || cur.getUTCDate() <= 7) {
+                            months.push({
+                                col: colIdx,
+                                label: cur.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }),
+                            });
+                            lastMonth = month;
+                        }
+                    }
+                    week.push({
+                        date: new Date(cur),
+                        key,
+                        label: formatTooltipDay(cur),
+                        row,
+                    });
+                }
+                cur.setUTCDate(cur.getUTCDate() + 1);
+            }
+            weeks.push({ col: colIdx, days: week });
+            colIdx++;
         }
-        heatmapStart.setUTCHours(0, 0, 0, 0);
-
-        heatmapEnd = new Date(heatmapEndBase);
-        heatmapEnd.setUTCHours(0, 0, 0, 0);
-        heatmapEnd.setUTCDate(heatmapEnd.getUTCDate() + 1);
+        yearWeeks = weeks;
+        yearMonthLabels = months.filter((m, idx) => idx === 0 || m.col - months[idx - 1].col >= 3);
     }
-
-    $: commitHeatmapWindowData = commitHeatmapData.filter(
-        (day) => day.date >= heatmapStart && day.date < heatmapEnd,
-    );
-
-    $: codingHeatmapWindowData = codingHeatmapData.filter(
-        (day) => day.date >= heatmapStart && day.date < heatmapEnd,
-    );
-
-    $: heatmapWeekOffset = timeWeek.count(timeYear(heatmapStart), heatmapStart);
-    $: heatmapWeekSpan = Math.max(
-        1,
-        timeWeek.count(heatmapStart, heatmapEnd) + 1,
-    );
-
-    const getHeatmapTranslateX = (chartWidth) =>
-        (chartWidth - heatmapWeekSpan * heatmapCellSize) / 2 -
-        heatmapWeekOffset * heatmapCellSize;
 
     let mq;
 
@@ -446,21 +506,13 @@
         }
     };
 
-    const updateHeatmapCellSize = () => {
-        if (!mq) return;
-        heatmapCellSize = mq.matches ? 20 : 24;
-    };
-
     onMount(() => {
         mq = window.matchMedia("(max-width: 900px)");
 
         updateTickCount();
-        updateHeatmapCellSize();
         mq.addEventListener("change", updateTickCount);
-        mq.addEventListener("change", updateHeatmapCellSize);
         return () => {
             mq.removeEventListener("change", updateTickCount);
-            mq.removeEventListener("change", updateHeatmapCellSize);
         };
     });
 </script>
@@ -527,7 +579,7 @@
         {/if}
     </div>
     {#if available}
-    <div class="flex flex-wrap gap-2 mt-3">
+    <div class="flex flex-wrap gap-2 mt-4">
         <div
             class="flex flex-col items-center flex-1 px-2 py-1.5 bg-surface-variant border-2 border-tertiary text-secondary rounded-md"
         >
@@ -769,6 +821,8 @@
         </div>
     </div>
 
+    <AiStats {aiModels} {aiModelHosts} {aiDays} />
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <div
             class="bg-surface-variant text-on-surface-variant rounded border-2 border-outline p-6"
@@ -913,130 +967,116 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+    <div class="grid grid-cols-1 gap-4 mt-4">
         <div
-            class="bg-surface-variant text-on-surface-variant rounded border-2 border-outline p-6"
+            class="bg-surface-variant text-on-surface-variant rounded border-2 border-outline p-5 md:p-6"
         >
-            <h3 class="text-sm text-secondary mb-2">git commits</h3>
-            <div
-                class="h-50 p-4 border border-outline rounded chart-touch-scroll"
-            >
-                <Chart
-                    data={commitHeatmapWindowData}
-                    x="date"
-                    c={(d) =>
-                        commitHeatmapByDate.get(formatDateKey(d.date)) ?? 0}
-                    cScale={scaleThreshold().unknown(gitHeatmapColors[0])}
-                    cDomain={[1, 3, 6]}
-                    cRange={gitHeatmapColors}
-                    let:tooltip
-                    let:width
+            <div class="flex items-center justify-between gap-2 mb-3 min-h-[20px]">
+                <h3 class="text-sm text-secondary">git commits · past year</h3>
+                {#if hoveredCommitCell}
+                    <span class="text-xs text-on-surface tabular-nums">
+                        {hoveredCommitCell.label}: <strong>{hoveredCommitCell.value}</strong> commits
+                    </span>
+                {/if}
+            </div>
+            <div class="p-3 border border-outline rounded overflow-x-auto">
+                <svg
+                    viewBox={`0 0 ${Math.max(1, yearWeeks.length) * 15 + 4} 122`}
+                    class="w-full min-w-[660px] h-auto overflow-visible"
+                    role="img"
+                    aria-label="Full year git commits heatmap"
                 >
-                    <Svg>
-                        <Group x={getHeatmapTranslateX(width)}>
-                            <Calendar
-                                start={heatmapStart}
-                                end={heatmapEnd}
-                                cellSize={heatmapCellSize}
-                                {tooltip}
-                                monthPath
-                                rx={6}
-                                ry={6}
-                                stroke="var(--color-surface-variant)"
-                                strokeWidth={2}
+                    {#each yearMonthLabels as m}
+                        <text
+                            x={m.col * 15}
+                            y="10"
+                            fill="currentColor"
+                            fill-opacity="0.7"
+                            font-size="10"
+                        >{m.label}</text>
+                    {/each}
+                    {#each yearWeeks as w}
+                        {#each w.days as d}
+                            {@const val = Math.round(commitHeatmapByDate.get(d.key) ?? 0)}
+                            <rect
+                                x={w.col * 15}
+                                y={18 + d.row * 15}
+                                width="12"
+                                height="12"
+                                rx="3"
+                                fill={getHeatColor(val, [1, 3, 6], gitHeatmapColors)}
+                                class="cursor-pointer transition-opacity hover:opacity-80"
+                                on:mouseenter={() => (hoveredCommitCell = { label: d.label, value: val })}
+                                on:mouseleave={() => (hoveredCommitCell = null)}
                             />
-                        </Group>
-                    </Svg>
-
-                    <Tooltip.Root
-                        classes={{
-                            container:
-                                "bg-surface text-on-surface border-secondary border rounded-lg p-4 text-xs",
-                            content: "",
-                        }}
-                        let:data
-                    >
-                        <Tooltip.Header
-                            >{formatTooltip(data.date)}</Tooltip.Header
-                        >
-
-                        <Tooltip.List>
-                            <Tooltip.Item
-                                label="commits"
-                                value={numberFormat.format(
-                                    Math.round(
-                                        commitHeatmapByDate.get(
-                                            formatDateKey(data.date),
-                                        ) ?? 0,
-                                    ),
-                                )}
-                                valueAlign="right"
-                            />
-                        </Tooltip.List>
-                    </Tooltip.Root>
-                </Chart>
+                        {/each}
+                    {/each}
+                </svg>
             </div>
         </div>
 
         <div
-            class="bg-surface-variant text-on-surface-variant rounded border-2 border-outline p-6"
+            class="bg-surface-variant text-on-surface-variant rounded border-2 border-outline p-5 md:p-6"
         >
-            <h3 class="text-sm text-secondary mb-2">coding minutes</h3>
-            <div
-                class="h-50 p-4 border border-outline rounded chart-touch-scroll"
-            >
-                <Chart
-                    data={codingHeatmapWindowData}
-                    x="date"
-                    c={(d) =>
-                        codingHeatmapByDate.get(formatDateKey(d.date)) ?? 0}
-                    cScale={scaleThreshold().unknown(codeHeatmapColors[0])}
-                    cDomain={[2, 30, 60]}
-                    cRange={codeHeatmapColors}
-                    let:tooltip
-                    let:width
-                >
-                    <Svg>
-                        <Group x={getHeatmapTranslateX(width)}>
-                            <Calendar
-                                start={heatmapStart}
-                                end={heatmapEnd}
-                                cellSize={heatmapCellSize}
-                                {tooltip}
-                                monthPath
-                                rx={6}
-                                ry={6}
-                                stroke="var(--color-surface-variant)"
-                                strokeWidth={2}
-                            />
-                        </Group>
-                    </Svg>
-
-                    <Tooltip.Root
-                        classes={{
-                            container:
-                                "bg-surface text-on-surface border-secondary border rounded-lg p-4 text-xs",
-                            content: "",
-                        }}
-                        let:data
-                    >
-                        <Tooltip.Header
-                            >{formatTooltip(data.date)}</Tooltip.Header
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-3 min-h-[20px]">
+                    <h3 class="text-sm text-secondary">coding activity · past year</h3>
+                    {#if hoveredCodingCell}
+                        <span class="text-xs text-on-surface tabular-nums">
+                            {hoveredCodingCell.label}: <strong>{formatMinutesValue(hoveredCodingCell.value)}</strong>
+                            {#if codingHeatMode === "combined"}
+                                <span class="text-on-surface-variant/75">({hoveredCodingCell.ai}m AI · {hoveredCodingCell.editor}m Editor)</span>
+                            {/if}
+                        </span>
+                    {/if}
+                </div>
+                <div class="inline-flex rounded border border-outline bg-surface p-0.5 text-xs">
+                    {#each [["combined", "Combined"], ["editor", "Editor"], ["ai", "AI"]] as [k, lbl]}
+                        <button
+                            type="button"
+                            class="px-2.5 py-0.5 rounded transition-colors cursor-pointer {codingHeatMode === k ? 'bg-surface-variant text-on-surface font-medium' : 'text-on-surface-variant/75 hover:text-on-surface'}"
+                            on:click={() => (codingHeatMode = k)}
                         >
-
-                        <Tooltip.List>
-                            <Tooltip.Item
-                                label="minutes"
-                                value={formatMinutesValue(
-                                    codingHeatmapByDate.get(
-                                        formatDateKey(data.date),
-                                    ) ?? 0,
-                                )}
-                                valueAlign="right"
+                            {lbl}
+                        </button>
+                    {/each}
+                </div>
+            </div>
+            <div class="p-3 border border-outline rounded overflow-x-auto">
+                <svg
+                    viewBox={`0 0 ${Math.max(1, yearWeeks.length) * 15 + 4} 122`}
+                    class="w-full min-w-[660px] h-auto overflow-visible"
+                    role="img"
+                    aria-label="Full year coding activity heatmap"
+                >
+                    {#each yearMonthLabels as m}
+                        <text
+                            x={m.col * 15}
+                            y="10"
+                            fill="currentColor"
+                            fill-opacity="0.7"
+                            font-size="10"
+                        >{m.label}</text>
+                    {/each}
+                    {#each yearWeeks as w}
+                        {#each w.days as d}
+                            {@const ed = editorHeatmapByDate.get(d.key) ?? 0}
+                            {@const ai = aiHeatmapByDate.get(d.key) ?? 0}
+                            {@const val = codingHeatMode === "editor" ? ed : codingHeatMode === "ai" ? ai : ed + ai}
+                            <rect
+                                x={w.col * 15}
+                                y={18 + d.row * 15}
+                                width="12"
+                                height="12"
+                                rx="3"
+                                fill={getHeatRatioColor(val, codingHeatmapMax, activeCodingPalette)}
+                                class="cursor-pointer transition-opacity hover:opacity-80"
+                                on:mouseenter={() => (hoveredCodingCell = { label: d.label, value: val, editor: ed, ai })}
+                                on:mouseleave={() => (hoveredCodingCell = null)}
                             />
-                        </Tooltip.List>
-                    </Tooltip.Root>
-                </Chart>
+                        {/each}
+                    {/each}
+                </svg>
             </div>
         </div>
     </div>

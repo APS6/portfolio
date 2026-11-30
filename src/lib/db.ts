@@ -80,3 +80,38 @@ export async function safeDbQuery<T>(
     }
   }
 }
+
+const AI_MODEL_RATES: Array<{ match: RegExp; input: number; cache: number; output: number }> = [
+  { match: /free|big pickle|space bunny/i, input: 0, cache: 0, output: 0 },
+  { match: /gemini 4 neon/i, input: 3.0e-6, cache: 1.5e-7, output: 15.0e-6 },
+  { match: /gemini 4 hydrogen/i, input: 1.5e-6, cache: 7.5e-8, output: 7.5e-6 },
+  { match: /gemini 4 (argon|carbon)/i, input: 2.0e-6, cache: 1.0e-7, output: 10.0e-6 },
+  { match: /gemini 3\.(8|7|6) flash/i, input: 7.5e-7, cache: 7.5e-8, output: 3.75e-6 },
+  { match: /gemini 3\.5 flash/i, input: 1.5e-6, cache: 1.5e-7, output: 9.0e-6 },
+  { match: /gemini 3\.1 pro/i, input: 2.0e-6, cache: 2.0e-7, output: 12.0e-6 },
+  { match: /gemini 3 flash/i, input: 5.0e-7, cache: 5.0e-8, output: 3.0e-6 },
+  { match: /gemini 2\.5 pro/i, input: 1.25e-6, cache: 1.25e-7, output: 10.0e-6 },
+  { match: /gemini 2\.5 flash/i, input: 3.0e-7, cache: 3.0e-8, output: 2.5e-6 },
+  { match: /claude opus 4\.(6|5)|claude opus 5/i, input: 5.0e-6, cache: 5.0e-7, output: 25.0e-6 },
+  { match: /claude opus 4/i, input: 15.0e-6, cache: 1.5e-6, output: 75.0e-6 },
+  { match: /claude sonnet/i, input: 3.0e-6, cache: 3.0e-7, output: 15.0e-6 },
+  { match: /claude haiku/i, input: 1.0e-6, cache: 1.0e-7, output: 5.0e-6 },
+  { match: /gpt 5/i, input: 1.75e-6, cache: 1.75e-7, output: 14.0e-6 },
+  { match: /gpt oss/i, input: 1.5e-7, cache: 1.5e-8, output: 6.0e-7 },
+];
+
+export function estimateAiCostUsd(
+  model: string,
+  inputTokens: number,
+  cachedTokens: number,
+  outputTokens: number,
+): number {
+  const rate = AI_MODEL_RATES.find((r) => r.match.test(model || "")) ?? {
+    input: 1.0e-6,
+    cache: 1.0e-7,
+    output: 5.0e-6,
+  };
+  const cached = Math.min(inputTokens || 0, cachedTokens || 0);
+  const fresh = Math.max(0, (inputTokens || 0) - cached);
+  return fresh * rate.input + cached * rate.cache + (outputTokens || 0) * rate.output;
+}

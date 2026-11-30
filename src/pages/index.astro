@@ -8,6 +8,9 @@ import {
     current_status,
     stats_day,
     coding_by_language,
+    ai_by_model,
+    ai_by_model_host,
+    ai_coding_day,
     gte,
 } from "astro:db";
 import { EMPTY_TOTALS, safeDbQuery, sumTotals } from "../lib/db";
@@ -15,7 +18,7 @@ import { EMPTY_TOTALS, safeDbQuery, sumTotals } from "../lib/db";
 const now = Math.floor(Date.now() / 1000);
 
 const two_month_ago = now - 60 * 24 * 60 * 60;
-const three_months_ago = now - 90 * 24 * 60 * 60;
+const one_year_ago = now - 371 * 24 * 60 * 60;
 
 const [
     statusRes,
@@ -23,6 +26,10 @@ const [
     codingByLanguageRes,
     heatmapDaysRes,
     heatmapCodingByLanguageRes,
+    heatmapAiDaysRes,
+    aiModelsRes,
+    aiModelHostsRes,
+    aiDaysRes,
 ] = await Promise.all([
     safeDbQuery(
         () => db.select().from(current_status).limit(1),
@@ -69,7 +76,7 @@ const [
                     git_commits: stats_day.git_commits,
                 })
                 .from(stats_day)
-                .where(gte(stats_day.timestamp, three_months_ago))
+                .where(gte(stats_day.timestamp, one_year_ago))
                 .orderBy((table) => table.timestamp),
         "index.heatmap_days",
     ),
@@ -81,9 +88,74 @@ const [
                     seconds: coding_by_language.seconds,
                 })
                 .from(coding_by_language)
-                .where(gte(coding_by_language.date, three_months_ago))
+                .where(gte(coding_by_language.date, one_year_ago))
                 .orderBy((table) => table.date),
         "index.heatmap_coding_by_language",
+    ),
+    safeDbQuery(
+        () =>
+            db
+                .select({
+                    date: ai_coding_day.date,
+                    ai_seconds: ai_coding_day.ai_seconds,
+                })
+                .from(ai_coding_day)
+                .where(gte(ai_coding_day.date, one_year_ago))
+                .orderBy((table) => table.date),
+        "index.heatmap_ai_coding_day",
+    ),
+    safeDbQuery(
+        () =>
+            db
+                .select({
+                    date: ai_by_model.date,
+                    model: ai_by_model.model,
+                    sessions: ai_by_model.sessions,
+                    edits: ai_by_model.edits,
+                    lines_added: ai_by_model.lines_added,
+                    input_tokens: ai_by_model.input_tokens,
+                    output_tokens: ai_by_model.output_tokens,
+                    cached_tokens: ai_by_model.cached_tokens,
+                })
+                .from(ai_by_model)
+                .where(gte(ai_by_model.date, two_month_ago))
+                .orderBy((table) => table.date),
+        "index.ai_by_model",
+    ),
+    safeDbQuery(
+        () =>
+            db
+                .select({
+                    date: ai_by_model_host.date,
+                    host: ai_by_model_host.host,
+                    model: ai_by_model_host.model,
+                    sessions: ai_by_model_host.sessions,
+                    edits: ai_by_model_host.edits,
+                    lines_added: ai_by_model_host.lines_added,
+                    input_tokens: ai_by_model_host.input_tokens,
+                    output_tokens: ai_by_model_host.output_tokens,
+                    cached_tokens: ai_by_model_host.cached_tokens,
+                })
+                .from(ai_by_model_host)
+                .where(gte(ai_by_model_host.date, two_month_ago))
+                .orderBy((table) => table.date),
+        "index.ai_by_model_host",
+    ),
+    safeDbQuery(
+        () =>
+            db
+                .select({
+                    date: ai_coding_day.date,
+                    ai_lines_added: ai_coding_day.ai_lines_added,
+                    ai_lines_removed: ai_coding_day.ai_lines_removed,
+                    ai_edits: ai_coding_day.ai_edits,
+                    ai_sessions: ai_coding_day.ai_sessions,
+                    ai_seconds: ai_coding_day.ai_seconds,
+                })
+                .from(ai_coding_day)
+                .where(gte(ai_coding_day.date, two_month_ago))
+                .orderBy((table) => table.date),
+        "index.ai_coding_day",
     ),
 ]);
 
@@ -102,6 +174,10 @@ const heatmapDays = statsAvailable ? heatmapDaysRes.data : [];
 const heatmapCodingByLanguage = statsAvailable
     ? heatmapCodingByLanguageRes.data
     : [];
+const heatmapAiDays = heatmapAiDaysRes.ok ? heatmapAiDaysRes.data : [];
+const aiModels = aiModelsRes.ok ? aiModelsRes.data : [];
+const aiModelHosts = aiModelHostsRes.ok ? aiModelHostsRes.data : [];
+const aiDays = aiDaysRes.ok ? aiDaysRes.data : [];
 
 const is_online = !!status && now - status.last_activity_at <= 300;
 const is_coding = !!status && now - status.last_coding_at <= 300;
@@ -250,6 +326,10 @@ const totals = statsAvailable ? sumTotals(days) : { ...EMPTY_TOTALS };
             codingByLanguage={codingByLanguage}
             heatmapDays={heatmapDays}
             heatmapCodingByLanguage={heatmapCodingByLanguage}
+            heatmapAiDays={heatmapAiDays}
+            aiModels={aiModels}
+            aiModelHosts={aiModelHosts}
+            aiDays={aiDays}
         />
         <div class="my-8">
             <h2 class="text-primary font-semibold text-xl">contact</h2>
