@@ -1,0 +1,264 @@
+---
+const bulbs = ["#ffd893", "#ff919f", "#94e2be", "#ffe2a6", "#a4cfff"];
+const swags = [0, 1, 2, 3];
+---
+
+<div id="lights" aria-hidden="true">
+  <div class="snow">
+    {Array.from({ length: 136 }, (_, i) => (
+      <i
+        style={`--x:${(i * 61.803) % 100}%;--y:${(i * 37.17) % 100}%;--size:${1.3 + (i % 6) * 0.55}px;--t:${10 + (i % 13)}s;--delay:-${(i * 4.131) % 25}s;--a:${0.18 + (i % 5) * 0.115}`}
+      >
+        {i % 13 === 0 ? "❄" : ""}
+      </i>
+    ))}
+  </div>
+  <div class="garland">
+    <svg viewBox="0 0 880 68" fill="none">
+      <defs>
+        <g id="garland-bough">
+          <path d="M0 0 Q110 51 220 0" stroke="#21423f" stroke-width="10" />
+          {Array.from({ length: 44 }, (_, i) => {
+            const t = (i + 0.5) / 44;
+            return (
+              <path
+                d="M-6 -5L3 0 -6 6 M-1 -6L6 0 -1 6"
+                transform={`translate(${220 * t} ${102 * t * (1 - t)}) rotate(${(t - 0.5) * -49 + (t > 0.5 ? 180 : 0)})`}
+                stroke={["#47786c", "#40665f", "#2f5953"][i % 3]}
+                stroke-width="1.8"
+              />
+            );
+          })}
+        </g>
+        <g id="bauble-a">
+          <path d="M0 0v18" stroke="#dcb784" />
+          <path d="M-2 18h4" stroke="#ffda91" stroke-width="3" />
+          <circle cy="27" r="8.3" fill="#b53250" stroke="#ffbbb3" />
+          <path d="M-7 26q7 5 14 0M-4 23l2 -1" stroke="#fff2cf" stroke-width="1.6" stroke-linecap="round" />
+        </g>
+        <g id="bauble-b">
+          <path d="M0 0v18" stroke="#dcb784" />
+          <path d="M-2 18h4" stroke="#ffda91" stroke-width="3" />
+          <circle cy="27" r="8.3" fill="#cf475f" stroke="#ffacaf" />
+          <path d="M-7 26q7 5 14 0M-4 23l2 -1" stroke="#fff2cf" stroke-width="1.6" stroke-linecap="round" />
+        </g>
+      </defs>
+      {swags.map((j) => (
+        <g class="swag" transform={`translate(${j * 220} 0)`}>
+          <use href="#garland-bough" />
+          {Array.from({ length: 9 }, (_, i) => {
+            const t = (i + 0.5) / 9;
+            const color = bulbs[(i + j * 2) % 5];
+            return (
+              <g transform={`translate(${220 * t} ${102 * t * (1 - t) + 3}) rotate(${(t - 0.5) * 35})`}>
+                <path d="M0 0V5" stroke="#c5a673" stroke-width="3.6" />
+                <ellipse
+                  class="bulb"
+                  cy="8"
+                  rx="3.2"
+                  ry="5"
+                  fill={color}
+                  style={`--bulb:${color};animation-delay:-${(i * 1.7 + j) % 4}s`}
+                />
+              </g>
+            );
+          })}
+          {[0.22, 0.78].map((t, k) => (
+            <use
+              href={(j + k) % 2 ? "#bauble-b" : "#bauble-a"}
+              transform={`translate(${220 * t} ${102 * t * (1 - t)})`}
+            />
+          ))}
+        </g>
+      ))}
+    </svg>
+  </div>
+  <svg class="village" viewBox="0 0 896 165" preserveAspectRatio="xMidYMax meet">
+    <defs>
+      <g id="fir">
+        <path d="M0 0v-27" stroke="#79544c" stroke-width="8" />
+        {[0, 1, 2].map((i) => (
+          <g transform={`translate(0 ${-9 - 21 * i}) scale(${1 - i * 0.17})`}>
+            <path
+              d="M0 -60Q-8-30-40-4Q0 8 40-4 Q8-30 0-60Z"
+              fill={["#20473f", "#2c6052", "#3d7767"][i]}
+              stroke="#609783"
+            />
+            <path d="M-40-4L-27-17Q-30-9-16-12Q-29-4-40-4 M40-4L26-19Q30-8 17-11Q25-3 40-4" fill="#d8e6fa" />
+            <path d="M-24-20Q0-2 25-20" stroke="#e0b874" fill="none" stroke-width="1.4" />
+            {bulbs.map((_, k) => (
+              <circle cx={k * 11 - 22} cy={-11 - (k - 2) ** 2 * 1.8} r="2.9" fill={bulbs[(k + i) % 5]} />
+            ))}
+          </g>
+        ))}
+        <path d="M0-106L3-99L11-98L5-92L7-84L0-88L-7-84L-5-92L-11-98L-3-99Z" fill="#ffe09b" class="star" />
+      </g>
+      <g id="cabin">
+        <path d="M-27 0V-29L-5-50L22-30V0Z" fill="#814350" />
+        <path d="M22 0V-32H59V0" fill="#603e50" />
+        <path d="M-6-50H38L63-28H20Z" fill="#a8bad7" />
+        <path
+          d="M-31-27L-6-51L21-28H63"
+          fill="none"
+          stroke="#eae7ff"
+          stroke-width="6"
+          stroke-linejoin="round"
+        />
+        <path d="M-14 0V-20H0V0 M30-20H40V-8H30Z M46-20H55V-8H46Z" fill="#ffcb83" />
+        <circle cx="-6" cy="-31" r="5" fill="#ffdc9e" />
+        <path d="M29-41V-60H39V-41" fill="#885260" />
+        <path d="M26-60h16" stroke="#eee9ff" stroke-width="4" />
+      </g>
+    </defs>
+    <path d="M0 118 Q130 129 250 148T558 143Q761 100 896 132V165H0Z" fill="#4b506e" />
+    <use href="#cabin" transform="translate(574 144) scale(.54)" />
+    <use href="#cabin" transform="translate(264 152) scale(.44)" />
+    <use href="#cabin" transform="translate(655 144) scale(.87)" />
+    <use href="#fir" transform="translate(743 145) scale(.79)" />
+    <use href="#fir" transform="translate(53 136) scale(.78)" />
+    <use href="#fir" transform="translate(110 150) scale(1.12)" />
+    <use href="#fir" transform="translate(171 154) scale(.64)" />
+    <use href="#fir" transform="translate(831 148) scale(.90)" />
+    <path d="M0 133Q104 123 211 148T449 155Q692 122 776 142Q855 151 896 130V165H0Z" fill="#30334e" />
+    <path
+      d="M0 133Q104 123 211 148T449 155Q692 122 776 142Q855 151 896 130"
+      fill="none"
+      stroke="#c6d4ed"
+      stroke-width="3"
+    />
+    {[
+      [69, 134, 1],
+      [91, 135, 0.74],
+      [139, 142, 0.93],
+      [799, 145, 0.86],
+      [817, 146, 0.6],
+    ].map(([x, y, k], i) => (
+      <g transform={`translate(${x} ${y}) scale(${k})`}>
+        <rect x="-11" y="-18" width="22" height="19" rx="2" fill={i % 2 ? "#c2845b" : "#ba4e69"} />
+        <path
+          d="M0 0V-18Q-14-28-8-21L0-18Q11-29 8-21L0-18M-12-13H12"
+          fill="none"
+          stroke="#ffe4a6"
+          stroke-width="2.8"
+        />
+      </g>
+    ))}
+  </svg>
+</div>
+<style>
+  #lights {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+  }
+  :global(html[data-christmas="off"]) #lights {
+    display: none;
+  }
+  .garland {
+    position: absolute;
+    inset: 0 0 auto;
+    overflow: hidden;
+  }
+  .garland svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .bulb {
+    filter: drop-shadow(0 0 5px var(--bulb)) drop-shadow(0 0 10px var(--bulb));
+  }
+  .star {
+    filter: drop-shadow(0 0 6px #ffc36b);
+  }
+  .village {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: -1;
+    mask-image: linear-gradient(to right, transparent, #000 5% 95%, transparent);
+  }
+  .snow {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: -1;
+    color: #f5f6ff;
+  }
+  .snow i {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    font: normal 15px/1 sans-serif;
+    opacity: var(--a);
+  }
+  .snow i:empty {
+    width: var(--size);
+    height: var(--size);
+    border-radius: 100%;
+    background: currentColor;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .snow i {
+      top: -22px;
+      animation: snowfall var(--t) linear var(--delay) infinite;
+    }
+    .bulb {
+      animation: sparkle 3s ease-in-out infinite alternate;
+    }
+  }
+  @keyframes sparkle {
+    from {
+      opacity: 0.6;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes snowfall {
+    0% {
+      transform: translate(-1vw, 0);
+    }
+    35% {
+      transform: translate(2vw, 38vh);
+    }
+    70% {
+      transform: translate(-2vw, 74vh);
+    }
+    100% {
+      transform: translate(1vw, calc(100vh + 28px));
+    }
+  }
+  :global(html:not([data-christmas="off"]) body:has(#lights:not([hidden])) header) {
+    padding-top: 4.25rem;
+  }
+  :global(html:not([data-christmas="off"]) body:has(#lights:not([hidden])) .hills) {
+    z-index: -2;
+  }
+  :global(html:not([data-christmas="off"]) body:has(#lights:not([hidden])) h2::after) {
+    content: "✦";
+    font-size: 0.85em;
+    color: #ffda92;
+    margin-left: 0.6em;
+  }
+  @media (max-width: 650px) {
+    .garland svg {
+      width: 200%;
+    }
+    :global(html:not([data-christmas="off"]) body:has(#lights:not([hidden])) .portrait) {
+      top: 3.7rem;
+    }
+    .snow i:nth-child(even) {
+      display: none;
+    }
+  }
+  :global(body:has(#lights:not([hidden])) main) {
+    position: relative;
+    z-index: 0;
+  }
+  :global(body:has(#lights:not([hidden])) #holiday[aria-pressed="true"] i) {
+    background: #943047;
+    color: #ffd4b8;
+  }
+</style>

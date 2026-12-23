@@ -1,370 +1,200 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Face from "../components/face.astro";
-import Stats from "../components/stats.svelte";
+import Hills from "../components/Hills.astro";
+import Stats from "../components/Stats.astro";
+import Christmas from "../components/Christmas.astro";
+import Appearance from "../components/Appearance.astro";
+import Launcher from "../components/Launcher.astro";
+import Weather from "../components/Weather.astro";
+import { readSnapshots } from "../lib/argus";
 
-import {
-    db,
-    current_status,
-    stats_day,
-    coding_by_language,
-    ai_by_model,
-    ai_by_model_host,
-    ai_coding_day,
-    gte,
-} from "astro:db";
-import { EMPTY_TOTALS, safeDbQuery, sumTotals } from "../lib/db";
-
-const now = Math.floor(Date.now() / 1000);
-
-const two_month_ago = now - 60 * 24 * 60 * 60;
-const one_year_ago = now - 371 * 24 * 60 * 60;
-
-const [
-    statusRes,
-    daysRes,
-    codingByLanguageRes,
-    heatmapDaysRes,
-    heatmapCodingByLanguageRes,
-    heatmapAiDaysRes,
-    aiModelsRes,
-    aiModelHostsRes,
-    aiDaysRes,
-] = await Promise.all([
-    safeDbQuery(
-        () => db.select().from(current_status).limit(1),
-        "index.current_status",
-    ),
-    safeDbQuery(
-        () =>
-            db
-                .select({
-                    timestamp: stats_day.timestamp,
-                    keystrokes: stats_day.keystrokes,
-                    keybinds: stats_day.keybinds,
-                    mouse_clicks: stats_day.mouse_clicks,
-                    mouse_distance_mm: stats_day.mouse_distance_mm,
-                    mouse_scroll_mm: stats_day.mouse_scroll_mm,
-                    chars_written: stats_day.chars_written,
-                    active_minutes: stats_day.active_minutes,
-                    coding_minutes: stats_day.coding_minutes,
-                })
-                .from(stats_day)
-                .where(gte(stats_day.timestamp, two_month_ago))
-                .orderBy((table) => table.timestamp),
-        "index.stats_day",
-    ),
-    safeDbQuery(
-        () =>
-            db
-                .select({
-                    date: coding_by_language.date,
-                    language: coding_by_language.language,
-                    seconds: coding_by_language.seconds,
-                    chars_written: coding_by_language.chars_written,
-                })
-                .from(coding_by_language)
-                .where(gte(coding_by_language.date, two_month_ago))
-                .orderBy((table) => table.date),
-        "index.coding_by_language",
-    ),
-    safeDbQuery(
-        () =>
-            db
-                .select({
-                    timestamp: stats_day.timestamp,
-                    git_commits: stats_day.git_commits,
-                })
-                .from(stats_day)
-                .where(gte(stats_day.timestamp, one_year_ago))
-                .orderBy((table) => table.timestamp),
-        "index.heatmap_days",
-    ),
-    safeDbQuery(
-        () =>
-            db
-                .select({
-                    date: coding_by_language.date,
-                    seconds: coding_by_language.seconds,
-                })
-                .from(coding_by_language)
-                .where(gte(coding_by_language.date, one_year_ago))
-                .orderBy((table) => table.date),
-        "index.heatmap_coding_by_language",
-    ),
-    safeDbQuery(
-        () =>
-            db
-                .select({
-                    date: ai_coding_day.date,
-                    ai_seconds: ai_coding_day.ai_seconds,
-                })
-                .from(ai_coding_day)
-                .where(gte(ai_coding_day.date, one_year_ago))
-                .orderBy((table) => table.date),
-        "index.heatmap_ai_coding_day",
-    ),
-    safeDbQuery(
-        () =>
-            db
-                .select({
-                    date: ai_by_model.date,
-                    model: ai_by_model.model,
-                    sessions: ai_by_model.sessions,
-                    edits: ai_by_model.edits,
-                    lines_added: ai_by_model.lines_added,
-                    input_tokens: ai_by_model.input_tokens,
-                    output_tokens: ai_by_model.output_tokens,
-                    cached_tokens: ai_by_model.cached_tokens,
-                })
-                .from(ai_by_model)
-                .where(gte(ai_by_model.date, two_month_ago))
-                .orderBy((table) => table.date),
-        "index.ai_by_model",
-    ),
-    safeDbQuery(
-        () =>
-            db
-                .select({
-                    date: ai_by_model_host.date,
-                    host: ai_by_model_host.host,
-                    model: ai_by_model_host.model,
-                    sessions: ai_by_model_host.sessions,
-                    edits: ai_by_model_host.edits,
-                    lines_added: ai_by_model_host.lines_added,
-                    input_tokens: ai_by_model_host.input_tokens,
-                    output_tokens: ai_by_model_host.output_tokens,
-                    cached_tokens: ai_by_model_host.cached_tokens,
-                })
-                .from(ai_by_model_host)
-                .where(gte(ai_by_model_host.date, two_month_ago))
-                .orderBy((table) => table.date),
-        "index.ai_by_model_host",
-    ),
-    safeDbQuery(
-        () =>
-            db
-                .select({
-                    date: ai_coding_day.date,
-                    ai_lines_added: ai_coding_day.ai_lines_added,
-                    ai_lines_removed: ai_coding_day.ai_lines_removed,
-                    ai_edits: ai_coding_day.ai_edits,
-                    ai_sessions: ai_coding_day.ai_sessions,
-                    ai_seconds: ai_coding_day.ai_seconds,
-                })
-                .from(ai_coding_day)
-                .where(gte(ai_coding_day.date, two_month_ago))
-                .orderBy((table) => table.date),
-        "index.ai_coding_day",
-    ),
-]);
-
-const statusAvailable = statusRes.ok;
-const status = statusRes.ok ? statusRes.data[0] : undefined;
-
-const statsAvailable =
-    daysRes.ok &&
-    codingByLanguageRes.ok &&
-    heatmapDaysRes.ok &&
-    heatmapCodingByLanguageRes.ok;
-
-const days = statsAvailable ? daysRes.data : [];
-const codingByLanguage = statsAvailable ? codingByLanguageRes.data : [];
-const heatmapDays = statsAvailable ? heatmapDaysRes.data : [];
-const heatmapCodingByLanguage = statsAvailable
-    ? heatmapCodingByLanguageRes.data
-    : [];
-const heatmapAiDays = heatmapAiDaysRes.ok ? heatmapAiDaysRes.data : [];
-const aiModels = aiModelsRes.ok ? aiModelsRes.data : [];
-const aiModelHosts = aiModelHostsRes.ok ? aiModelHostsRes.data : [];
-const aiDays = aiDaysRes.ok ? aiDaysRes.data : [];
-
-const is_online = !!status && now - status.last_activity_at <= 300;
-const is_coding = !!status && now - status.last_coding_at <= 300;
-
-const totals = statsAvailable ? sumTotals(days) : { ...EMPTY_TOTALS };
+const snapshots = await readSnapshots();
+Astro.response.headers.set("Cache-Control", "s-maxage=60, stale-while-revalidate=300");
+const { climate } = snapshots;
+const preview = import.meta.env.DEV ? Astro.url.searchParams : new URLSearchParams();
+const statuses = ["coding", "studying", "online", "idle", "asleep"] as const;
+const statusParam = preview.get("status") ?? preview.get("mood");
+const mood = statuses.find((m) => m === statusParam);
+const presence = mood
+  ? {
+      mood,
+      online: !["idle", "asleep"].includes(mood),
+      coding: mood === "coding",
+      studying: mood === "studying",
+    }
+  : snapshots.presence;
+const now = new Date();
+const local = new Date(now.getTime() + 19800000);
+const christmas =
+  preview.get("holiday") === "on" ||
+  (local.toISOString().slice(0, 10) >= "2026-12-23" && local.toISOString().slice(0, 10) <= "2026-12-26");
+const time = preview.get("time");
+const night = time === "night" || (time !== "day" && (local.getUTCHours() < 6 || local.getUTCHours() >= 18));
+const codes = { clear: 0, cloudy: 3, fog: 45, rain: 61, thunderstorm: 95 };
+const override = (Object.keys(codes) as (keyof typeof codes)[]).find((k) => k === preview.get("sky"));
+const code = override ? codes[override] : climate?.outdoor_weather_code;
+const sky =
+  code == null
+    ? ""
+    : code === 0
+      ? "clear"
+      : code <= 3
+        ? "cloudy"
+        : [45, 48].includes(code)
+          ? "fog"
+          : code >= 95
+            ? "thunderstorm"
+            : (code >= 51 && code <= 67) || (code >= 80 && code <= 82)
+              ? "rain"
+              : "";
 ---
 
 <Layout>
-    <div class="px-2 lg:px-0">
-        <nav class="max-w-4xl bg-surface-variant w-full md:mx-auto px-4 py-1 mt-2 flex justify-between items-center rounded">
-            <h3 class="text-2xl text-primary font-medium">APS</h3>
-            <ul class="flex gap-4">
-                <a
-                    class="text-on-surface-variant underline"
-                    href="https://github.com/APS6"
-                >
-                    <li>github</li>
-                </a>
-                <a class="text-on-surface-variant underline" href="#stats">
-                    <li>stats</li>
-                </a>
-            </ul>
-        </nav>
-    </div>
-    <main class="max-w-4xl px-2 mx-auto">
-        <header class="py-12 flex flex-col md:flex-row gap-8 justify-between items-center">
-            <div class="flex flex-col gap-2">
-                <h1 class="text-6xl text-primary font-bold">Anirudha</h1>
-                <ul class="flex gap-4">
-                    {statusAvailable ? (
-                        <>
-                            <li class="flex items-center gap-2">
-                                {is_online ? (
-                                    <>
-                                        <div class="h-1.25 w-1.25 rounded-full bg-[#89d36a]"></div>
-                                        <span class="text-secondary">online</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <div class="h-1.25 w-1.25 rounded-full bg-error"></div>
-                                        <span class="text-secondary">offline</span>
-                                    </>
-                                )}
-                            </li>
-                            <li class="flex items-center gap-2">
-                                {is_coding ? (
-                                    <>
-                                        <div class="h-1.25 w-1.25 rounded-full bg-[#89d36a]"></div>
-                                        <span class="text-secondary">coding</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <div class="h-1.25 w-1.25 rounded-full bg-error"></div>
-                                        <span class="text-secondary">not coding</span>
-                                    </>
-                                )}
-                            </li>
-                        </>
-                    ) : (
-                        <li class="flex items-center gap-2">
-                            <div class="h-1.25 w-1.25 rounded-full bg-on-surface-variant"></div>
-                            <span class="text-on-surface-variant">status unavailable</span>
-                        </li>
-                    )}
-                </ul>
-                <p>I just wanna build shi</p>
-            </div>
-            <Face size="200" color="#E0DEF4" />
-        </header>
-
-        <div>
-            <h2 class="text-primary font-semibold text-xl">projects</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 mt-4">
-                <div>
-                    <a
-                        class="text-xl text-secondary underline"
-                        href="https://github.com/APS6/libertas-live"
-                    >
-                        <h3>libertas live</h3>
-                    </a>
-                    <p class="mt-1">
-                        replace cricket ads on jiostar with a clean, real-time
-                        scorecard
-                    </p>
-                </div>
-                <div>
-                    <a
-                        class="text-xl text-secondary underline"
-                        href="https://github.com/APS6/omazed"
-                    >
-                        <h3>omazed</h3>
-                    </a>
-                    <p class="mt-1">
-                        automatic theme switching and generation for zed in
-                        omarchy
-                    </p>
-                </div>
-                <div>
-                    <a
-                        class="text-xl text-secondary underline"
-                        href="https://study.anirudhasah.com"
-                    >
-                        <h3>studybuddy</h3>
-                    </a>
-                    <p class="mt-1">
-                        an ai-powered platform to empower students with
-                        personalized tests and tutoring
-                    </p>
-                </div>
-                <div>
-                    <a
-                        class="text-xl text-secondary underline"
-                        href="https://login.anirudhasah.com"
-                    >
-                        <h3>how did i login</h3>
-                    </a>
-                    <p class="mt-1">
-                        browser extension that remembers and marks last used
-                        login methods and google account
-                    </p>
-                </div>
-                <div>
-                    <a
-                        class="text-xl text-secondary underline"
-                        href="https://gicpatlot.in"
-                    >
-                        <h3>gicpatlot.in</h3>
-                    </a>
-                    <p class="mt-1">
-                        Wwbsite for a government school in India with a full cms
-                    </p>
-                </div>
-                <div>
-                    <a class="text-xl text-secondary underline" href="/">
-                        <h3>project b6</h3>
-                    </a>
-                    <p class="mt-1">coming soon (trust me bro)</p>
-                </div>
-            </div>
+  <div class="wrap">
+    <nav>
+      <span class="logo">APS</span>
+      <a href="https://github.com/APS6">github</a>
+      <a href="#stats">stats</a>
+    </nav>
+    <header>
+      {christmas && <Christmas />}
+      <Hills night={night} sky={sky} />
+      <div class="intro">
+        <h1>Anirudha</h1>
+        <p>I just wanna build shi</p>
+        <div class="pills">
+          {presence ? (
+            <>
+              <span class:list={["pill", { on: presence.online }]}>
+                {presence.online ? "online" : "not online"}
+              </span>
+              <span class:list={["pill", { coding: presence.coding }]}>
+                {presence.coding ? "coding" : "not coding"}
+              </span>
+              <span class:list={["pill", { studying: presence.studying }]}>
+                {presence.studying ? "studying" : "not studying"}
+              </span>
+            </>
+          ) : (
+            <span>status unavailable</span>
+          )}
         </div>
-        <Stats
-            client:visible
-            available={statsAvailable}
-            totals={totals}
-            days={days}
-            codingByLanguage={codingByLanguage}
-            heatmapDays={heatmapDays}
-            heatmapCodingByLanguage={heatmapCodingByLanguage}
-            heatmapAiDays={heatmapAiDays}
-            aiModels={aiModels}
-            aiModelHosts={aiModelHosts}
-            aiDays={aiDays}
-        />
-        <div class="my-8">
-            <h2 class="text-primary font-semibold text-xl">contact</h2>
-            <ul class="flex flex-wrap items-center gap-4 mt-2 text-lg text-secondary">
-                <a class="underline" href="https://github.com/APS6">
-                    <li>github</li>
-                </a>
-                <a class="underline" href="https://x.com/anirudhasah">
-                    <li>twitter</li>
-                </a>
-                <a
-                    class="underline"
-                    href="https://discord.com/users/752376627937411103"
-                >
-                    <li>discord</li>
-                </a>
-                <a
-                    class="underline"
-                    href="https://www.instagram.com/anirudhapsah/"
-                >
-                    <li>instagram</li>
-                </a>
-                <a class="underline" href="mailto:me@anirudhasah.com">
-                    <li>me@anirudhasah.com</li>
-                </a>
-            </ul>
-        </div>
-        <footer class="mt-8 py-6 border-t border-outline text-xs text-on-surface-variant flex flex-wrap justify-between items-center gap-2">
-            <span>© {new Date().getFullYear()} Anirudha Pratap Sah</span>
-            <a
-                href="https://divanism.anirudhasah.com"
-                class="hover:text-secondary underline"
-            >
-                divanism
+      </div>
+      <div class="portrait">
+        <Face size="190" mood={presence?.mood} />
+      </div>
+    </header>
+    <Weather sky={sky} night={night} temp={climate?.outdoor_temp_c} code={code}>
+      <Appearance christmas={christmas} weather={!!sky}>
+        {import.meta.env.DEV && (
+          <details class="preview">
+            <summary>preview</summary>
+            <form id="preview-form">
+              {Object.entries({ sky: Object.keys(codes), time: ["day", "night"], status: statuses }).map(
+                ([key, options]) => (
+                  <label>
+                    {key}
+                    <select name={key}>
+                      {["live", ...options].map((option) => (
+                        <option
+                          value={option}
+                          selected={((key === "status" ? statusParam : preview.get(key)) ?? "live") === option}
+                        >
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ),
+              )}
+              <a href="/" id="preview-reset">reset to live</a>
+            </form>
+          </details>
+        )}
+      </Appearance>
+    </Weather>
+    <main>
+      <div id="projects">
+        <h2 class="text-primary font-semibold text-xl">projects</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-12 mt-4">
+          <div>
+            <a class="text-xl text-secondary underline" href="https://github.com/APS6/libertas-live">
+              <h3>libertas live</h3>
             </a>
-        </footer>
+            <p class="mt-1">replace cricket ads on jiostar with a clean, real-time scorecard</p>
+          </div>
+          <div>
+            <a class="text-xl text-secondary underline" href="https://github.com/APS6/omazed">
+              <h3>omazed</h3>
+            </a>
+            <p class="mt-1">automatic theme switching and generation for zed in omarchy</p>
+          </div>
+          <div>
+            <a class="text-xl text-secondary underline" href="https://study.anirudhasah.com">
+              <h3>studybuddy</h3>
+            </a>
+            <p class="mt-1">
+              an ai-powered platform to empower students with personalized tests and tutoring
+            </p>
+          </div>
+          <div>
+            <a class="text-xl text-secondary underline" href="https://login.anirudhasah.com">
+              <h3>how did i login</h3>
+            </a>
+            <p class="mt-1">
+              browser extension that remembers and marks last used login methods and google account
+            </p>
+          </div>
+          <div>
+            <a class="text-xl text-secondary underline" href="https://gicpatlot.in">
+              <h3>gicpatlot.in</h3>
+            </a>
+            <p class="mt-1">website for a government school in India with a full cms</p>
+          </div>
+          <div>
+            <a class="text-xl text-secondary underline" href="/">
+              <h3>project b6</h3>
+            </a>
+            <p class="mt-1">coming soon (trust me bro)</p>
+          </div>
+        </div>
+      </div>
+      <Stats
+        snapshots={
+          override && climate
+            ? { ...snapshots, climate: { ...climate, outdoor_weather_code: code } }
+            : snapshots
+        }
+        sky={sky}
+      />
+      <div id="contact" class="my-8">
+        <h2 class="text-primary font-semibold text-xl">contact</h2>
+        <ul class="flex flex-wrap items-center gap-4 mt-2 text-lg text-secondary">
+          <a class="underline" href="https://github.com/APS6">
+            <li>github</li>
+          </a>
+          <a class="underline" href="https://x.com/anirudhasah">
+            <li>twitter</li>
+          </a>
+          <a class="underline" href="https://discord.com/users/752376627937411103">
+            <li>discord</li>
+          </a>
+          <a class="underline" href="https://www.instagram.com/anirudhapsah/">
+            <li>instagram</li>
+          </a>
+          <a class="underline" href="mailto:me@anirudhasah.com">
+            <li>me@anirudhasah.com</li>
+          </a>
+        </ul>
+      </div>
+      <footer class="mt-8 py-6 border-t border-outline text-xs text-on-surface-variant flex flex-wrap justify-between items-center gap-2">
+        <span>© {new Date().getFullYear()} Anirudha Pratap Sah</span>
+        <a href="https://divanism.anirudhasah.com" class="hover:text-secondary underline">
+          divanism
+        </a>
+      </footer>
     </main>
+  </div>
+  <Launcher christmas={christmas} weather={!!sky} dev={import.meta.env.DEV} />
 </Layout>

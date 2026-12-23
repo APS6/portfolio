@@ -1,0 +1,140 @@
+---
+interface Props {
+  first?: number;
+  rows: { value: number; label: string }[][];
+  ticks: string[];
+  title: string;
+  color: string;
+}
+const { rows, ticks, title, color, first = 0 } = Astro.props;
+const max = Math.max(1, ...rows.flat().map((c) => c.value));
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+---
+
+<figure style={`--tone:${color};--cols:${ticks.length}`}>
+  <figcaption>{title}</figcaption>
+  {rows.length ? (
+    <activity-grid>
+      <div class="gridmap">
+        <span></span>
+        {ticks.map((tick) => (
+          <small>{tick}</small>
+        ))}
+        {rows.map((row, i) => (
+          <>
+            <small>{days[(first + i) % 7]}</small>
+            {row.map(({ value, label }, j) => (
+              <button
+                tabindex={i + j === 0 ? 0 : -1}
+                aria-label={label}
+                style={`--strength:${value ? 22 + 78 * Math.sqrt(value / max) : 0}%`}
+              ></button>
+            ))}
+          </>
+        ))}
+      </div>
+      <div class="key">
+        <span>
+          less{" "}
+          {[0, 30, 55, 80, 100].map((n) => (
+            <i style={`--strength:${n}%`}></i>
+          ))}{" "}
+          more
+        </span>
+      </div>
+    </activity-grid>
+  ) : (
+    <p>no readings yet</p>
+  )}
+</figure>
+<script>
+  import { hoverTip } from "../lib/tooltip";
+  customElements.define(
+    "activity-grid",
+    class extends HTMLElement {
+      connectedCallback() {
+        const cells = Array.from(this.querySelectorAll("button"));
+
+        const cols = cells.length / 7;
+        cells.forEach((cell, i) => {
+          hoverTip(cell, cell.getAttribute("aria-label")!.split(" · "));
+          cell.addEventListener("focus", () => {
+            cells.forEach((b) => (b.tabIndex = -1));
+            cell.tabIndex = 0;
+          });
+          cell.onkeydown = (event) => {
+            const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[event.key];
+            if (move) {
+              event.preventDefault();
+              cells[i + move]?.focus();
+            }
+          };
+        });
+      }
+    },
+  );
+</script>
+<style>
+  figure {
+    min-width: 0;
+  }
+  figcaption {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+  }
+  .gridmap {
+    display: grid;
+    grid-template-columns: 2rem repeat(var(--cols), minmax(0, 1fr));
+    gap: clamp(2px, 0.32vw, 4px);
+    align-items: center;
+  }
+  small,
+  p,
+  .key {
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1;
+  }
+  small {
+    min-width: 0;
+    white-space: nowrap;
+  }
+  button,
+  i {
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--tone) var(--strength), var(--color-surface));
+  }
+  button {
+    height: clamp(12px, 2vw, 19px);
+    cursor: crosshair;
+  }
+  button:is(:hover, :focus-visible) {
+    box-shadow: 0 0 0 1.5px white;
+  }
+  .key,
+  .key span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .key {
+    justify-content: flex-end;
+    margin-top: 0.85rem;
+    min-height: 1rem;
+    flex-wrap: wrap;
+  }
+  i {
+    width: 10px;
+    height: 10px;
+  }
+
+  @media (max-width: 450px) {
+    .key,
+    small {
+      font-size: 0.62rem;
+    }
+    button {
+      height: 15px;
+    }
+  }
+</style>

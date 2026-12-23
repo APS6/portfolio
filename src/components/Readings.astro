@@ -1,0 +1,86 @@
+---
+interface Props {
+  groups: { name: string; note?: string; items: string[][] }[];
+}
+const { groups } = Astro.props;
+---
+
+<div class:list={["readings", { machines: groups.length === 2 }]}>
+  {groups.map(({ name, note, items }) => (
+    <div class="stat-panel">
+      <div class="heading">
+        <h3>{name}</h3>
+        <small>{note}</small>
+      </div>
+      <dl>
+        {items.map(([key, value]) => (
+          <div>
+            <dt>{key}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  ))}
+</div>
+
+<style>
+  .readings {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+  .machines {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 1rem;
+  }
+  .heading,
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+  .heading {
+    margin-bottom: 0.85rem;
+  }
+  small,
+  dt {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  dl div {
+    margin-top: 0.35rem;
+    font-size: 1rem;
+  }
+  @media (max-width: 780px) {
+    .readings:not(.machines) {
+      grid-template-columns: 1fr;
+    }
+    .readings:not(.machines) dl {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.4rem;
+    }
+    .readings:not(.machines) dl div {
+      display: block;
+    }
+    dt {
+      font-size: 0.8rem;
+    }
+  }
+  @media (max-width: 360px) {
+    .readings:not(.machines) dl {
+      display: block;
+    }
+    .readings:not(.machines) dl div {
+      display: flex;
+    }
+  }
+  @media (max-width: 500px) {
+    .machines {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

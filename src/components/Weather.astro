@@ -1,0 +1,217 @@
+---
+const { sky, night, temp, code } = Astro.props;
+const effect = sky === "clear" ? (night ? "stars" : "sun") : sky === "thunderstorm" ? "rain" : sky;
+---
+
+<div class="weather">
+  <span title={sky ? `WMO weather code ${code}` : undefined}>
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      aria-hidden="true"
+    >
+      <path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z" />
+      <circle cx="12" cy="10" r="2.8" />
+    </svg>
+    Haldwani{temp != null && ` · ${temp}°C`}
+    {sky && ` · ${sky}`}
+  </span>
+  <slot />
+</div>
+{effect && (
+  <div hidden id="sky" class:list={[effect, { storm: sky === "thunderstorm" }]} aria-hidden="true">
+    {Array.from(
+      { length: sky === "thunderstorm" ? 150 : effect === "rain" ? 86 : effect === "stars" ? 56 : 0 },
+      (_, i) => (
+        <b
+          style={`left:${(i * 37.7) % 100}%;--y:${(i * 71.4) % 100}%;animation-delay:-${(i * 1.61) % 5}s;animation-duration:${(effect === "rain" ? 0.95 : 3) + (i % 7) * 0.14}s`}
+        />
+      ),
+    )}
+  </div>
+)}
+<script>
+  const holiday = document.querySelector<HTMLButtonElement>("#holiday");
+  if (holiday) {
+    let holidayOn = true;
+    try {
+      holidayOn = localStorage.getItem("christmas-2026") !== "off";
+    } catch {}
+    const syncHoliday = () => {
+      document.documentElement.dataset.christmas = holidayOn ? "on" : "off";
+      const lights = document.querySelector<HTMLElement>("#lights");
+      if (lights) lights.hidden = !holidayOn;
+      holiday.setAttribute("aria-pressed", String(holidayOn));
+    };
+    syncHoliday();
+    holiday.addEventListener("click", () => {
+      holidayOn = !holidayOn;
+      syncHoliday();
+      try {
+        localStorage.setItem("christmas-2026", holidayOn ? "on" : "off");
+      } catch {}
+      window.dispatchEvent(new CustomEvent("portfolio:effects-change"));
+    });
+    window.addEventListener("portfolio:preview-sync", syncHoliday);
+  }
+  const button = document.querySelector<HTMLButtonElement>("#effects");
+  if (button) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let preference: string | null = null;
+    try {
+      preference = localStorage.getItem("weather");
+    } catch {}
+    let weatherOn = preference ? preference === "on" : !reduced.matches;
+    const syncWeather = () => {
+      const layer = document.querySelector<HTMLElement>("#sky");
+      if (layer) layer.hidden = !weatherOn;
+      button.setAttribute("aria-pressed", String(weatherOn));
+    };
+    syncWeather();
+    reduced.onchange = () => {
+      weatherOn = !reduced.matches && preference !== "off";
+      syncWeather();
+      window.dispatchEvent(new CustomEvent("portfolio:effects-change"));
+    };
+    button.addEventListener("click", () => {
+      weatherOn = !weatherOn;
+      preference = weatherOn ? "on" : "off";
+      syncWeather();
+      try {
+        localStorage.setItem("weather", preference);
+      } catch {}
+      window.dispatchEvent(new CustomEvent("portfolio:effects-change"));
+    });
+    window.addEventListener("portfolio:preview-sync", syncWeather);
+  }
+</script>
+<style>
+  .weather,
+  span {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+  .weather {
+    margin: 0 2%;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 0.82rem;
+    flex-wrap: wrap;
+  }
+  svg {
+    color: var(--foam);
+  }
+  .weather {
+    min-height: 2.5rem;
+  }
+  #sky {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+  .rain b,
+  .stars b {
+    position: absolute;
+    top: var(--y);
+    display: block;
+  }
+  .rain b {
+    width: 1px;
+    height: 23px;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--foam) 48%, transparent));
+    animation: fall linear infinite;
+    top: -25px !important;
+  }
+  .storm b {
+    height: 38px;
+  }
+  .stars b {
+    width: 2px;
+    height: 2px;
+    background: var(--color-on-surface);
+    border-radius: 100%;
+    animation: glow infinite alternate;
+  }
+  .sun {
+    background: radial-gradient(
+      ellipse at top right,
+      color-mix(in srgb, var(--gold) 14%, transparent),
+      transparent 55%
+    );
+  }
+  .cloudy,
+  .fog {
+    background:
+      radial-gradient(
+        ellipse 42% 14% at 15% 16%,
+        color-mix(in srgb, var(--iris) 10%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        ellipse 52% 16% at 76% 80%,
+        color-mix(in srgb, var(--foam) 9%, transparent),
+        transparent
+      );
+    position: absolute !important;
+    inset: 0 0 auto !important;
+    height: clamp(260px, 36vw, 425px);
+    opacity: 0.26;
+    mask-image: linear-gradient(transparent, #000 60%, transparent);
+    background-size: 125% 100%;
+    animation: drift 28s infinite alternate ease-in-out;
+  }
+  .fog {
+    background-image: repeating-linear-gradient(
+      176deg,
+      transparent,
+      color-mix(in srgb, var(--color-on-surface) 7%, transparent) 11%,
+      transparent 21%
+    );
+  }
+  @keyframes fall {
+    from {
+      transform: translateX(9vw) rotate(9deg);
+    }
+    to {
+      transform: translate(-9vw, 110vh) rotate(9deg);
+    }
+  }
+  @keyframes drift {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 100% 0;
+    }
+  }
+  @keyframes glow {
+    from {
+      opacity: 0.07;
+    }
+    to {
+      opacity: 0.6;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #sky,
+    #sky b {
+      animation: none;
+    }
+    .rain b {
+      top: var(--y) !important;
+      transform: rotate(9deg);
+    }
+  }
+  @media (max-width: 650px) {
+    .weather {
+      font-size: 0.72rem;
+    }
+  }
+</style>

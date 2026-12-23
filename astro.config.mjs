@@ -1,28 +1,10 @@
-// @ts-check
-import { defineConfig, fontProviders } from "astro/config";
-
+import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
-
-import db from "@astrojs/db";
-
-import svelte from "@astrojs/svelte";
-
 import vercel from "@astrojs/vercel";
-// https://astro.build/config
+
 export default defineConfig({
-  vite: {
-    plugins: [tailwindcss()],
-  },
-
-  fonts: [
-    {
-      provider: fontProviders.fontsource(),
-      name: "Google Sans Code",
-      cssVariable: "--font-google",
-    },
-  ],
-
-  integrations: [db(), svelte()],
+  vite: { plugins: [tailwindcss()] },
   adapter: vercel(),
   output: "server",
+  devToolbar: { enabled: false },
 });

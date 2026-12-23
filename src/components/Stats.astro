@@ -1,0 +1,220 @@
+---
+import type { Snapshots } from "../lib/argus";
+import Readings from "./Readings.astro";
+import History from "./History.astro";
+import Heatmap from "./Heatmap.astro";
+interface Props {
+  snapshots: Snapshots;
+  sky: string;
+}
+const { snapshots, sky } = Astro.props;
+const { computer_telemetry: pc, study_time: study, health_light: health, server, climate } = snapshots;
+const unit = (n?: number | null, u = "") => (n == null ? "—" : n + u);
+function duration(minutes?: number | null) {
+  if (minutes == null) return "—";
+  const m = Math.round(minutes);
+  return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+}
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const hour = (i: number) => String(i).padStart(2, "0");
+const rhythm =
+  pc?.circadian_24x7.map((row, i) =>
+    row.map((value, j) => ({
+      value,
+      label: `${days[i]} ${hour(j)}:00 · ${duration(value)}`,
+    })),
+  ) ?? [];
+const dates = study?.heatmap_16w ?? [];
+const dayName = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+const studyRows =
+  dates.length === 112
+    ? Array.from({ length: 7 }, (_, i) =>
+        Array.from({ length: 16 }, (_, j) => {
+          const d = dates[j * 7 + i];
+          return { value: d.hours, label: `${dayName(d.date)} · ${duration(d.hours * 60)}` };
+        }),
+      )
+    : [];
+// Argus sends a rolling window. Keep consecutive seven-day columns aligned to its start weekday.
+const first = dates.length ? (new Date(dates[0].date).getUTCDay() + 6) % 7 : 0;
+const groups = [
+  {
+    name: "at my desk",
+    note: climate?.comfort_band?.toLowerCase(),
+    items: [
+      ["temperature", unit(climate?.indoor_temp_c, "°C")],
+      ["humidity", unit(climate?.indoor_rh, "%")],
+      ["dew point", unit(climate?.indoor_dew_point_c, "°C")],
+    ],
+  },
+  {
+    name: "Haldwani",
+    note: sky,
+    items: [
+      ["outside", unit(climate?.outdoor_temp_c, "°C")],
+      ["US AQI", unit(climate?.outdoor_aqi)],
+      ["weather code", unit(climate?.outdoor_weather_code)],
+    ],
+  },
+  {
+    name: "health",
+    note: health && dayName(health.date),
+    items: [
+      ["sleep", duration(health?.sleep_hours == null ? null : health.sleep_hours * 60)],
+      ["sitting HR", unit(health?.sitting_hr_bpm, " bpm")],
+      ["HRV", unit(health?.hrv_ms, " ms")],
+    ],
+  },
+];
+const machines = (
+  [
+    ["nox", server?.nox],
+    ["domenico", server],
+  ] as const
+).map(([name, host]) => {
+  const elapsed =
+    host?.boot_at_ms && host.status === "up"
+      ? Math.max(0, Math.floor((Date.now() - host.boot_at_ms) / 60000))
+      : null;
+  return {
+    name,
+    note: host?.status ?? "unknown",
+    items: [
+      [
+        "uptime",
+        elapsed == null
+          ? "—"
+          : elapsed < 1440
+            ? duration(elapsed)
+            : Math.floor(elapsed / 1440) + "d " + Math.floor((elapsed % 1440) / 60) + "h",
+      ],
+      ["CPU", unit(host?.cpu_temp_c, "°C")],
+      ["1m load", unit(host?.load_1m)],
+      ["RAM", unit(host?.ram_pct, "%")],
+    ],
+  };
+});
+---
+
+<section id="stats">
+  <h2>stats</h2>
+  <History pc={pc}>
+    <Readings groups={groups} />
+    <div slot="rhythm" class="rhythm">
+      <Heatmap
+        rows={rhythm}
+        ticks={Array.from({ length: 24 }, (_, i) => (i % 4 ? "" : hour(i)))}
+        title="desktop activity · all time, IST"
+        color="var(--foam)"
+      />
+    </div>
+  </History>
+  <div class="stat-panel">
+    <div class="heading">
+      <h3>studying</h3>
+      <small>Aristocrates</small>
+    </div>
+    <div class="plots">
+      <Heatmap
+        rows={studyRows}
+        first={first}
+        ticks={dates
+          .filter((_, i) => i % 7 === 0)
+          .map((d, i) =>
+            i % 4
+              ? ""
+              : new Date(d.date).toLocaleDateString("en-GB", {
+                  day: "numeric",
+                  month: "short",
+                  timeZone: "UTC",
+                }),
+          )}
+        title="study time · last 16 weeks"
+        color="var(--iris)"
+      />
+      <dl class="study">
+        <div>
+          <dt>last 7 days</dt>
+          <dd>{unit(study?.hours_7d, "h")}</dd>
+        </div>
+        <div>
+          <dt>streak</dt>
+          <dd>{unit(study?.streak_days, "d")}</dd>
+        </div>
+        <div>
+          <dt>days studied</dt>
+          <dd>{unit(study?.study_days_count)}</dd>
+        </div>
+        <div>
+          <dt>all time</dt>
+          <dd>{unit(study?.total_hours_all, "h")}</dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+  <Readings groups={machines} />
+</section>
+<style>
+  .heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  dt,
+  small {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .rhythm {
+    border-top: 1px solid var(--line);
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+  }
+  .study {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    gap: 1.6rem 0.5rem;
+  }
+  .study dd {
+    font-size: clamp(1.15rem, 3vw, 1.65rem);
+    letter-spacing: -0.05em;
+  }
+  .plots {
+    display: grid;
+    grid-template-columns: 1.9fr 1fr;
+    gap: 6%;
+    border-top: 1px solid var(--line);
+    padding-top: 1.2rem;
+  }
+
+  .study dd {
+    color: var(--iris);
+  }
+  @media (max-width: 760px) {
+    .plots {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    .study {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    dt,
+    small {
+      font-size: 0.8rem;
+    }
+  }
+  @media (max-width: 570px) {
+    .study {
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+  }
+</style>

@@ -1,0 +1,494 @@
+---
+import { themes } from "../lib/themes";
+interface Props {
+  christmas: boolean;
+  weather: boolean;
+}
+const { christmas, weather } = Astro.props;
+---
+
+<button
+  class="appearance-trigger"
+  type="button"
+  popovertarget="appearance"
+  aria-label="Appearance and commands"
+  title="Appearance and commands"
+>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    aria-hidden="true"
+  >
+    <path d="M12 2a10 10 0 0 0 0 20c2.3 0 3-2 2.2-3.4-1.2-2 .2-3.9 2.3-3.9h1.7c5.4 0 4.7-7.1.2-10.5A11 11 0 0 0 12 2Z" />
+    <g stroke="none">
+      <circle cx="6.7" cy="13" r="1.55" fill="var(--green)" />
+      <circle cx="8.6" cy="8" r="1.55" fill="var(--gold)" />
+      <circle cx="13.6" cy="6.7" r="1.55" fill="var(--rose)" />
+      <circle cx="17.7" cy="10" r="1.55" fill="var(--foam)" />
+    </g>
+  </svg>
+</button>
+<aside id="appearance" aria-label="Appearance" popover="auto">
+  <div class="bar">
+    <span>theme</span>
+    <button type="button" popovertarget="appearance" popovertargetaction="hide" aria-label="Close appearance">
+      <svg
+        viewBox="0 0 16 16"
+        width="17"
+        height="17"
+        stroke="currentColor"
+        stroke-width="1.6"
+        aria-hidden="true"
+      >
+        <path d="m3 3 10 10M3 13 13 3" />
+      </svg>
+    </button>
+  </div>
+  <details class="palettes">
+    <summary title="Change theme">
+      <span class="sample" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="current">Rosé Pine</span>
+      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+    </summary>
+  <fieldset aria-label="Color theme">
+    {themes.map(({ name, id }) => (
+      <label class="choice">
+        <input type="radio" name="palette" value={id} checked={id === "rose-pine"} />
+        <span class="sample" data-theme={id} aria-hidden="true">
+          <i></i>
+          <i></i>
+          <i></i>
+        </span>
+        {name}
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="m2 8 4 4 8-8" />
+        </svg>
+      </label>
+    ))}
+  </fieldset></details>
+  {(weather || christmas) && (
+    <div class="switches">
+      {weather && (
+        <button type="button" id="effects" aria-pressed="false" aria-label="weather effects">
+          weather <i></i>
+        </button>
+      )}
+      {christmas && (
+        <button type="button" id="holiday" aria-pressed="false">
+          Christmas <i></i>
+        </button>
+      )}
+    </div>
+  )}
+  <button type="button" class="launcher-btn" id="open-launcher" title="Open command palette (Ctrl+K or T)">
+    <span>commands</span>
+    <kbd id="launcher-kbd">Ctrl K</kbd>
+  </button>
+  <slot />
+</aside>
+<script>
+  const panel = document.querySelector<HTMLElement>("#appearance")!;
+  const choices = Array.from(panel.querySelectorAll<HTMLInputElement>('[name="palette"]'));
+  function apply(id?: string, persist = false) {
+    const item = choices.find((input) => input.value === id) ?? choices[0];
+    item.checked = true;
+    panel.querySelector(".current")!.textContent = item.labels![0].textContent!.trim();
+    document.documentElement.dataset.theme = item.value;
+    if (persist) {
+      try {
+        localStorage.setItem("portfolio-theme", item.value);
+      } catch {}
+    }
+    window.dispatchEvent(new CustomEvent("portfolio:theme-synced", { detail: { id: item.value } }));
+  }
+  apply(document.documentElement.dataset.theme);
+  for (const choice of choices)
+    choice.addEventListener("change", () => apply(choice.value, true));
+  window.addEventListener("portfolio:theme-set", (e) => {
+    const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+    if (id) apply(id, true);
+  });
+  window.addEventListener("storage", (e) => {
+    if (e.key === "portfolio-theme") apply(e.newValue ?? undefined);
+  });
+  const openLauncherBtn = panel.querySelector<HTMLButtonElement>("#open-launcher");
+  const kbd = panel.querySelector<HTMLElement>("#launcher-kbd");
+  if (kbd && /Mac|iPhone|iPad/i.test(navigator.userAgent)) kbd.textContent = "⌘K";
+  openLauncherBtn?.addEventListener("click", () => {
+    if (panel.matches(":popover-open")) panel.hidePopover();
+    window.dispatchEvent(new CustomEvent("portfolio:launcher-open"));
+  });
+
+  // In-place dev preview updates without reloading the page or closing the dropdown.
+  const previewForm = panel.querySelector<HTMLFormElement>("#preview-form");
+  const previewReset = panel.querySelector<HTMLAnchorElement>("#preview-reset");
+  if (previewForm) {
+    let reqSeq = 0;
+    const applyPreview = async (overrides?: { sky?: string; time?: string; status?: string; reset?: boolean }) => {
+      if (overrides?.reset) {
+        for (const sel of previewForm.querySelectorAll<HTMLSelectElement>("select")) sel.value = "live";
+      } else if (overrides) {
+        for (const [key, val] of Object.entries(overrides)) {
+          if (typeof val !== "string") continue;
+          const sel = previewForm.elements.namedItem(key) as HTMLSelectElement | null;
+          if (sel) sel.value = val;
+        }
+      }
+      const url = new URL(location.href);
+      url.searchParams.delete("mood");
+      for (const sel of previewForm.querySelectorAll<HTMLSelectElement>("select")) {
+        if (sel.value === "live") url.searchParams.delete(sel.name);
+        else url.searchParams.set(sel.name, sel.value);
+      }
+      history.replaceState(null, "", url.pathname + url.search + url.hash);
+      const seq = ++reqSeq;
+      try {
+        const res = await fetch(url.toString(), { headers: { "x-portfolio-preview": "1" } });
+        if (!res.ok || seq !== reqSeq) return;
+        const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+        const swap = (selector: string) => {
+          const cur = document.querySelector(selector);
+          const next = doc.querySelector(selector);
+          if (cur && next) cur.replaceWith(next);
+        };
+        swap("header");
+        swap(".weather > span");
+        swap("#stats .readings:not(.machines)");
+        const curSky = document.querySelector("#sky");
+        const nextSky = doc.querySelector("#sky");
+        if (curSky && nextSky) curSky.replaceWith(nextSky);
+        else if (curSky && !nextSky) curSky.remove();
+        else if (!curSky && nextSky) document.querySelector(".weather")?.after(nextSky);
+        window.dispatchEvent(new CustomEvent("portfolio:preview-sync"));
+      } catch {}
+    };
+    previewForm.addEventListener("change", () => void applyPreview());
+    previewForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void applyPreview();
+    });
+    previewReset?.addEventListener("click", (e) => {
+      e.preventDefault();
+      void applyPreview({ reset: true });
+    });
+    window.addEventListener("portfolio:preview-set", (e) => {
+      const detail = (e as CustomEvent<{ sky?: string; time?: string; status?: string; reset?: boolean }>).detail;
+      void applyPreview(detail);
+    });
+  }
+  const wide = matchMedia("(min-width: 1024px)");
+  const palettes=panel.querySelector<HTMLDetailsElement>(".palettes")!;
+  panel.addEventListener("keydown",e=>{
+    if(wide.matches && e.key==="Escape" && palettes.open){
+      palettes.open=false;
+      palettes.querySelector("summary")!.focus();
+    }
+  });
+  document.addEventListener("pointerdown",e=>{
+    if(wide.matches && !palettes.contains(e.target as Node))palettes.open=false;
+  });
+  function place() {
+    palettes.open=!wide.matches;
+    if (panel.matches(":popover-open")) panel.hidePopover();
+    panel.popover = wide.matches ? null : "auto";
+  }
+  wide.addEventListener("change", place);
+  place();
+</script>
+<style>
+  button,
+  .choice {
+    cursor: pointer;
+  }
+  .appearance-trigger,
+  .bar,
+  .bar button,
+  .choice,
+  .sample,
+  .switches button {
+    display: flex;
+    align-items: center;
+  }
+  .appearance-trigger {
+    position: fixed;
+    left: max(0.85rem, env(safe-area-inset-left));
+    bottom: max(0.85rem, env(safe-area-inset-bottom));
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--panel) 88%, var(--color-surface));
+    border: 1px solid var(--line);
+    box-shadow: 0 6px 20px #0006;
+    backdrop-filter: blur(8px);
+    color: var(--foam);
+    z-index: 6;
+  }
+  .appearance-trigger:hover {
+    color: var(--rose);
+    border-color: var(--foam);
+  }
+  #appearance {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(22rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--panel);
+    color: var(--color-on-surface);
+    font: 0.9rem/1.5 var(--font-mono);
+    padding: 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    box-shadow: 0 10px 42px #0005;
+    z-index: 5;
+  }
+
+  #appearance .palettes summary {
+    list-style:none;
+    display:flex;
+    gap:.5rem;
+    align-items:center;
+    padding:.3rem .42rem;
+    color:var(--color-on-surface);
+    font-size:.85rem;
+    cursor:pointer;
+  }
+  .palettes summary::-webkit-details-marker{display:none}
+  .palettes summary svg{margin-left:auto;color:var(--muted)}
+  .palettes[open] summary svg{transform:rotate(180deg)}
+  .palettes[open] summary{border-bottom:1px solid var(--line)}
+  #appearance .palettes summary:hover{color:var(--foam)}
+  .bar {
+    justify-content: space-between;
+    padding-left: 0.5rem;
+    color: var(--rose);
+    font-size: 1rem;
+  }
+  .bar button {
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    color: var(--muted);
+  }
+  fieldset {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    margin-top: 0.3rem;
+  }
+  .choice {
+    gap: 0.55rem;
+    position: relative;
+    padding: 0.45rem 0.5rem;
+    min-height: 43px;
+    border-radius: 7px;
+    font-size: 0.82rem;
+  }
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .choice:has(input:focus-visible) {
+    outline: 2px solid var(--foam);
+  }
+  .choice:hover {
+    background: color-mix(in srgb, var(--foam) 9%, transparent);
+  }
+  .choice:has(:checked) {
+    color: var(--foam);
+    background: var(--color-surface);
+  }
+  .choice svg {
+    display: none;
+    margin-left: auto;
+  }
+  .sample i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    box-shadow: 0 0 0 1px var(--color-surface);
+  }
+  .sample i + i {
+    margin-left: -2px;
+    background: var(--color-secondary);
+  }
+  .sample i + i:last-child {
+    background: var(--color-tertiary);
+  }
+  .switches,
+  .launcher-btn,
+  #appearance :global(.preview) {
+    border-top: 1px solid var(--line);
+    margin-top: 0.55rem;
+    padding: 0.45rem 0.5rem 0;
+  }
+  .launcher-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 36px;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  .launcher-btn:hover {
+    color: var(--foam);
+  }
+  .launcher-btn kbd {
+    padding: 0.08rem 0.35rem;
+    font: 0.72rem/1.3 var(--font-mono);
+    color: var(--muted);
+    background: var(--color-surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  .switches button {
+    justify-content: space-between;
+    width: 100%;
+    min-height: 42px;
+  }
+  .switches i {
+    width: 2.1rem;
+    border-radius: 1rem;
+    background: var(--line);
+    color: var(--muted);
+    padding: 3px;
+  }
+  .switches i:after {
+    content: "";
+    display: block;
+    background: currentColor;
+    border-radius: 50%;
+    width: 0.78rem;
+    height: 0.78rem;
+  }
+  [aria-pressed="true"] i {
+    background: color-mix(in srgb, var(--foam) 24%, var(--color-surface));
+    color: var(--foam);
+  }
+  [aria-pressed="true"] i:after {
+    margin-left: auto;
+  }
+  #appearance :global(summary) {
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0.45rem 0;
+  }
+  #appearance :global(form label) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    margin-bottom: 0.45rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  #appearance :global(select) {
+    width: 70%;
+    padding: 0.4rem;
+    border-radius: 0.4rem;
+    background: var(--color-surface);
+    color: var(--color-on-surface);
+    cursor: pointer;
+  }
+  #appearance :global(form a) {
+    color: var(--foam);
+    text-decoration: underline;
+    font-size: 0.82rem;
+  }
+  @media (max-width: 1023px) {
+    #appearance {
+      inset: auto 0 0;
+      width: min(100%, 26rem);
+      max-height: 80dvh;
+      border-radius: 18px 18px 0 0;
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+    #appearance .palettes summary{display:none}
+    #appearance::backdrop {
+      background: #09091950;
+    }
+    .choice:has(:checked) svg {
+      display: block;
+    }
+    .choice {
+      padding-inline: 0.35rem;
+      gap: 0.4rem;
+    }
+    #appearance :global(select) {
+      font-size: 1rem;
+    }
+  }
+  @media (max-width: 360px) {
+    .choice:has(:checked) svg {
+      display: none;
+    }
+
+    .choice {
+      padding: 0.4rem 0.2rem;
+      font-size: 0.75rem;
+      gap: 0.35rem;
+    }
+  }
+  @media (min-width: 1024px) and (max-width: 1339px) {
+    :global(.wrap) {
+      width: min(896px, 100% - 15rem);
+      margin-right: max(13.875rem, 50% - 448px);
+    }
+  }
+  @media (min-width: 1024px) {
+    #appearance {
+      inset: .5rem clamp(.75rem, (100vw - 1290px)/4, 3rem) auto auto;
+      margin:0;
+      padding:.55rem;
+      border-radius:10px;
+      width: 12rem;
+      height: fit-content;
+    }
+    fieldset {
+      grid-template-columns: 1fr;
+    }
+    .choice {
+      min-height: 34px;
+      font-size: 0.86rem;
+      padding: 0.32rem 0.45rem;
+    }
+    .choice:has(:checked) svg {
+      display: block;
+    }
+    .switches button {
+      min-height: 34px;
+    }
+    .appearance-trigger,
+    .bar {
+      display: none;
+    }
+    #appearance {
+      box-shadow: none;
+      background: color-mix(in srgb, var(--panel) 74%, var(--color-surface));
+    }
+    .switches, .launcher-btn, #appearance :global(.preview){margin-top:.3rem;padding:.3rem .4rem 0;font-size:.85rem}
+    .launcher-btn{min-height:28px}
+    #appearance :global(.preview summary){padding:.2rem 0}
+    .switches button{min-height:30px}
+  }
+</style>

@@ -1,14 +1,23 @@
 ---
 import "../styles/global.css";
-import { Font } from "astro:assets";
+import {themeStyles} from "../lib/themes";
 import Analytics from "@vercel/analytics/astro";
 import SpeedInsights from "@vercel/speed-insights/astro";
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="rose-pine">
     <head>
         <meta charset="utf-8" />
+        <style is:inline set:html={themeStyles}></style>
+        <script is:inline>
+            try {
+                const theme = localStorage.getItem("portfolio-theme");
+                if (theme) document.documentElement.dataset.theme = theme;
+                document.documentElement.dataset.christmas =
+                    localStorage.getItem("christmas-2026") === "off" ? "off" : "on";
+            } catch {}
+        </script>
         <link rel="icon" href="/favicon.ico" />
         <link
             rel="icon"
@@ -66,7 +75,6 @@ import SpeedInsights from "@vercel/speed-insights/astro";
             content="https://anirudhasah.com/openGraph.png"
         />
         <title>Anirudha Pratap Sah (APS)</title>
-        <Font cssVariable="--font-google" />
         <Analytics />
         <SpeedInsights />
     </head>
