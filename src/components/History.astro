@@ -119,7 +119,8 @@ const hasHistory = Boolean(pc?.daily?.length);
 <style is:global>
   @reference "../styles/global.css";
   /* Styling for dynamic chart markup injected at runtime by src/lib/history.ts */
-  desktop-history {
+  @layer components {
+    desktop-history {
     & figcaption,
     & .ticks,
     & .legend {
@@ -200,8 +201,17 @@ const hasHistory = Boolean(pc?.daily?.length);
     & .ai dd {
       @apply text-[clamp(1.3rem,2.5vw,1.65rem)] max-[740px]:text-[clamp(0.73rem,3.45vw,1rem)] tabular-nums;
     }
-    & .year-panel .chart {
-      @apply h-[113px] max-[740px]:h-[82px];
+    & .calendar-scroll {
+      @apply overflow-x-auto pb-1 mt-4;
+      overscroll-behavior-x: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line) transparent;
+    }
+    & .calendar-scroll .chart {
+      @apply block w-full h-auto aspect-[530/70] min-w-[640px] mt-0 touch-auto;
+    }
+    & .calendar-scroll .ticks {
+      @apply min-w-[640px];
     }
     & .commits figure {
       @apply mt-5;
@@ -250,6 +260,7 @@ const hasHistory = Boolean(pc?.daily?.length);
     }
     & .graph .cursor {
       @apply pointer-events-none;
+    }
     }
   }
 </style>

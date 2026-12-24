@@ -81,10 +81,13 @@ function bindCursor(
   let current = labels.length - 1;
   function inspect(index: number, pointer?: PointerEvent) {
     current = Math.max(0, Math.min(labels.length - 1, index));
+    const vb = svg.viewBox.baseVal;
+    const vbW = vb.width || 1000;
+    const vbH = vb.height || 100;
     const x = Math.floor(current / rows);
-    const width = bars ? 1000 / columns : 2;
-    cursor.setAttribute("x", String(bars ? x * width : (x * 1000) / Math.max(1, columns - 1) - 1));
-    cursor.setAttribute("y", String(((current % rows) * 100) / rows));
+    const width = bars ? vbW / columns : 2;
+    cursor.setAttribute("x", String(bars ? x * width : (x * vbW) / Math.max(1, columns - 1) - 1));
+    cursor.setAttribute("y", String(((current % rows) * vbH) / rows));
     cursor.setAttribute("opacity", "1");
     const rect = svg.getBoundingClientRect();
     const xPos =
@@ -335,14 +338,19 @@ function calendar(
   const total = fmt(sum(series.values)) + " total";
   const summary = parent.parentElement?.querySelector(".coding-total");
   if (title === "coding" && summary) summary.textContent = total;
-  figure.innerHTML = `${title === "coding" ? "" : "<figcaption>" + title + "<small>" + total + "</small></figcaption>"}
-    <svg class="chart" role="group" aria-label="${title}, use arrow keys to inspect" tabindex="0" viewBox="0 0 1000 100" preserveAspectRatio="none"><g transform="scale(1.88679245 1.42857143)">${cells.join("")}</g>
-      <rect class="cursor" width="1.62%" height="12.3%" opacity="0" stroke="#fff" fill="none" vector-effect="non-scaling-stroke"/>
+  const scroll = document.createElement("div");
+  scroll.className = "calendar-scroll";
+  scroll.innerHTML = `<svg class="chart" role="group" aria-label="${title}, use arrow keys to inspect" tabindex="0" viewBox="0 0 530 70">${cells.join("")}
+      <rect class="cursor" width="8.6" height="8.6" rx="1.3" opacity="0" stroke="#fff" stroke-width="1.2" fill="none"/>
     </svg><div class="ticks">${[0, 13, 26, 39, 52].map((i) => "<span>" + labels[i * 7].split(" ").slice(1, 3).join(" ") + "</span>").join("")}</div>`;
+  figure.innerHTML = title === "coding" ? "" : `<figcaption>${title}<small>${total}</small></figcaption>`;
+  figure.append(scroll);
   const describe = (i: number) => fmt(series.values[i]) + (detail ? " · " + detail(i) : "");
 
   bindCursor(figure, labels, 53, describe, 7, true);
   parent.append(figure);
+  scroll.scrollLeft = scroll.scrollWidth;
+  return scroll;
 }
 
 class DesktopHistory extends HTMLElement {
@@ -635,6 +643,7 @@ class DesktopHistory extends HTMLElement {
   }
   private annual() {
     const area = this.area("annual");
+    const prevScroll = area.querySelector<HTMLElement>(".calendar-scroll")?.scrollLeft;
     area.replaceChildren();
     if (!this.data.year.length) {
       area.innerHTML = empty;
@@ -657,7 +666,7 @@ class DesktopHistory extends HTMLElement {
     const combined = editor.map((v, i) => v + ai[i]);
     if (!this.area("commits").firstChild)
       calendar(this.area("commits"), "git commits", labels, metric("commits", commits, 0), count);
-    calendar(
+    const annualScroll = calendar(
       area,
       "coding",
       labels,
@@ -665,6 +674,7 @@ class DesktopHistory extends HTMLElement {
       duration,
       (i) => "editor " + duration(editor[i]) + " · AI " + duration(ai[i]),
     );
+    if (prevScroll !== undefined) annualScroll.scrollLeft = prevScroll;
   }
 }
 customElements.define("desktop-history", DesktopHistory);
