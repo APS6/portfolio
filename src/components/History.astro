@@ -14,11 +14,11 @@ const hasHistory = Boolean(pc?.daily?.length);
         <h2 class="mr-auto text-xl text-(--rose) font-semibold">stats</h2>
         <details class="ranges group relative z-4">
           <summary
-            aria-label="activity range"
             class="flex items-center gap-[0.6rem] bg-(--selected) text-(--selected-text) py-[0.3rem] pr-[0.8rem] pl-[1.1rem] cursor-pointer rounded-4xl [&::-webkit-details-marker]:hidden"
           >
-            <span>3 months</span>
-            <svg class="group-open:rotate-180" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <span data-range-label>3 months</span>
+            <span class="sr-only">activity range</span>
+            <svg class="group-open:rotate-180" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="m4 6 4 4 4-4" />
             </svg>
           </summary>
@@ -195,11 +195,14 @@ const hasHistory = Boolean(pc?.daily?.length);
     & .ai dl {
       @apply grid grid-cols-3 gap-4 max-[740px]:gap-[0.4rem] my-[1.15rem] mb-6 border-y border-(--line) py-4;
     }
-    & .ai dl :is(small, dt) {
+    & .ai dl :is(small, dt, .ai-note) {
       @apply max-[740px]:text-[0.76rem] max-[740px]:block;
     }
-    & .ai dd {
+    & .ai dd:not(.ai-note) {
       @apply text-[clamp(1.3rem,2.5vw,1.65rem)] max-[740px]:text-[clamp(0.73rem,3.45vw,1rem)] tabular-nums;
+    }
+    & .ai dd.ai-note {
+      @apply text-[0.91rem] text-(--muted);
     }
     & .calendar-scroll {
       @apply overflow-x-auto pb-1 mt-4;

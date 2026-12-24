@@ -31,7 +31,7 @@ const effect = sky === "clear" ? (night ? "stars" : "sun") : sky === "thundersto
       effect,
       "pointer-events-none overflow-hidden z-1",
       effect === "cloudy" || effect === "fog"
-        ? "absolute inset-x-0 top-0 h-[clamp(260px,36vw,425px)] opacity-[0.26] [mask-image:linear-gradient(transparent,#000_60%,transparent)] bg-[length:125%_100%]"
+        ? "absolute inset-x-0 top-0 h-[clamp(260px,36vw,425px)] opacity-[0.26] [mask-image:linear-gradient(transparent,#000_60%,transparent)]"
         : "fixed inset-0",
       { storm: sky === "thunderstorm" },
     ]}
@@ -125,8 +125,12 @@ const effect = sky === "clear" ? (night ? "stars" : "sun") : sky === "thundersto
       transparent 55%
     );
   }
-  .cloudy,
-  .fog {
+  .cloudy::before,
+  .fog::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 125%;
     background:
       radial-gradient(
         ellipse 42% 14% at 15% 16%,
@@ -140,7 +144,7 @@ const effect = sky === "clear" ? (night ? "stars" : "sun") : sky === "thundersto
       );
     animation: drift 28s infinite alternate ease-in-out;
   }
-  .fog {
+  .fog::before {
     background-image: repeating-linear-gradient(
       176deg,
       transparent,
@@ -158,10 +162,10 @@ const effect = sky === "clear" ? (night ? "stars" : "sun") : sky === "thundersto
   }
   @keyframes drift {
     from {
-      background-position: 0 0;
+      transform: translate3d(0, 0, 0);
     }
     to {
-      background-position: 100% 0;
+      transform: translate3d(-20%, 0, 0);
     }
   }
   @keyframes glow {
@@ -174,6 +178,7 @@ const effect = sky === "clear" ? (night ? "stars" : "sun") : sky === "thundersto
   }
   @media (prefers-reduced-motion: reduce) {
     #sky,
+    #sky::before,
     #sky b {
       animation: none;
     }

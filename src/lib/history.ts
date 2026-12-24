@@ -305,7 +305,7 @@ function donut(title: string, groups: Series[], fmt: Format) {
         endAngle: (offset * Math.PI) / 50,
         padAngle: (gap * Math.PI) / 100,
       });
-      return `<path tabindex="0" aria-label="${label}" data-slice="${label}" fill="${g.color}" transform="translate(100 100)" d="${segment}"/>`;
+      return `<path tabindex="0" role="img" aria-label="${label}" data-slice="${label}" fill="${g.color}" transform="translate(100 100)" d="${segment}"/>`;
     });
   const legend = groups
     .filter((g) => sum(g.values) > 0)
@@ -436,7 +436,7 @@ class DesktopHistory extends HTMLElement {
         const { range, dim, unit, mode } = button.dataset;
         if (range) {
           this.range = Number(range);
-          summary.querySelector("span")!.textContent = button.querySelector("span")!.textContent;
+          summary.querySelector("[data-range-label]")!.textContent = button.querySelector("span")!.textContent;
           menu.open = false;
           summary.focus({ preventScroll: true });
           this.activity();
@@ -620,7 +620,7 @@ class DesktopHistory extends HTMLElement {
     ];
     area.innerHTML =
       "<dl>" +
-      stats.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v}</dd><small>${n}</small></div>`).join("") +
+      stats.map(([k, v, n]) => `<div><dt>${k}</dt><dd>${v}</dd><dd class="ai-note">${n}</dd></div>`).join("") +
       "</dl>";
     if (series.length)
       plot(

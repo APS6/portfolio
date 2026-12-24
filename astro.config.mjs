@@ -6,5 +6,6 @@ export default defineConfig({
   vite: { plugins: [tailwindcss()] },
   adapter: vercel(),
   output: "server",
+  build: { inlineStylesheets: "always" },
   devToolbar: { enabled: false },
 });

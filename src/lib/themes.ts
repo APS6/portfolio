@@ -27,7 +27,7 @@ export const themes = [
   theme(
     "rose-pine",
     "Rosé Pine",
-    "#191724 #e0def4 #26233a #908caa #403d52 #ebbcba #9ccfd8 #31748f #e0def4 #524f67 #e0def4 #eb6f92 #c4a7e7 #f6c177 #a6da95 #839dee",
+    "#191724 #e0def4 #26233a #908caa #403d52 #ebbcba #9ccfd8 #31748f #ffffff #524f67 #e0def4 #eb6f92 #c4a7e7 #f6c177 #a6da95 #839dee",
   ),
   theme(
     "everforest",
