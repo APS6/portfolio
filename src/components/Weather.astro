@@ -3,9 +3,10 @@ const { sky, night, temp, code } = Astro.props;
 const effect = sky === "clear" ? (night ? "stars" : "sun") : sky === "thunderstorm" ? "rain" : sky;
 ---
 
-<div class="weather">
-  <span title={sky ? `WMO weather code ${code}` : undefined}>
+<div class="weather flex items-center gap-[0.5em] mx-[2%] justify-between text-(--muted) text-[0.82rem] max-[650px]:text-[0.72rem] flex-wrap min-h-10">
+  <span class="flex items-center gap-[0.5em]" title={sky ? `WMO weather code ${code}` : undefined}>
     <svg
+      class="text-(--foam)"
       width="15"
       height="15"
       viewBox="0 0 24 24"
@@ -23,11 +24,28 @@ const effect = sky === "clear" ? (night ? "stars" : "sun") : sky === "thundersto
   <slot />
 </div>
 {effect && (
-  <div hidden id="sky" class:list={[effect, { storm: sky === "thunderstorm" }]} aria-hidden="true">
+  <div
+    hidden
+    id="sky"
+    class:list={[
+      effect,
+      "pointer-events-none overflow-hidden z-1",
+      effect === "cloudy" || effect === "fog"
+        ? "absolute inset-x-0 top-0 h-[clamp(260px,36vw,425px)] opacity-[0.26] [mask-image:linear-gradient(transparent,#000_60%,transparent)] bg-[length:125%_100%]"
+        : "fixed inset-0",
+      { storm: sky === "thunderstorm" },
+    ]}
+    aria-hidden="true"
+  >
     {Array.from(
       { length: sky === "thunderstorm" ? 150 : effect === "rain" ? 86 : effect === "stars" ? 56 : 0 },
       (_, i) => (
         <b
+          class={
+            effect === "rain"
+              ? "block absolute w-px bg-[linear-gradient(transparent,color-mix(in_srgb,var(--foam)_48%,transparent))] -top-[25px] motion-reduce:top-(--y) motion-reduce:rotate-9"
+              : "block absolute top-(--y) w-[2px] h-[2px] bg-on-surface rounded-full"
+          }
           style={`left:${(i * 37.7) % 100}%;--y:${(i * 71.4) % 100}%;animation-delay:-${(i * 1.61) % 5}s;animation-duration:${(effect === "rain" ? 0.95 : 3) + (i % 7) * 0.14}s`}
         />
       ),
@@ -90,53 +108,14 @@ const effect = sky === "clear" ? (night ? "stars" : "sun") : sky === "thundersto
   }
 </script>
 <style>
-  .weather,
-  span {
-    display: flex;
-    align-items: center;
-    gap: 0.5em;
-  }
-  .weather {
-    margin: 0 2%;
-    justify-content: space-between;
-    color: var(--muted);
-    font-size: 0.82rem;
-    flex-wrap: wrap;
-  }
-  svg {
-    color: var(--foam);
-  }
-  .weather {
-    min-height: 2.5rem;
-  }
-  #sky {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 1;
-  }
-  .rain b,
-  .stars b {
-    position: absolute;
-    top: var(--y);
-    display: block;
-  }
   .rain b {
-    width: 1px;
     height: 23px;
-    background: linear-gradient(transparent, color-mix(in srgb, var(--foam) 48%, transparent));
     animation: fall linear infinite;
-    top: -25px !important;
   }
   .storm b {
     height: 38px;
   }
   .stars b {
-    width: 2px;
-    height: 2px;
-    background: var(--color-on-surface);
-    border-radius: 100%;
     animation: glow infinite alternate;
   }
   .sun {
@@ -159,12 +138,6 @@ const effect = sky === "clear" ? (night ? "stars" : "sun") : sky === "thundersto
         color-mix(in srgb, var(--foam) 9%, transparent),
         transparent
       );
-    position: absolute !important;
-    inset: 0 0 auto !important;
-    height: clamp(260px, 36vw, 425px);
-    opacity: 0.26;
-    mask-image: linear-gradient(transparent, #000 60%, transparent);
-    background-size: 125% 100%;
     animation: drift 28s infinite alternate ease-in-out;
   }
   .fog {
@@ -203,15 +176,6 @@ const effect = sky === "clear" ? (night ? "stars" : "sun") : sky === "thundersto
     #sky,
     #sky b {
       animation: none;
-    }
-    .rain b {
-      top: var(--y) !important;
-      transform: rotate(9deg);
-    }
-  }
-  @media (max-width: 650px) {
-    .weather {
-      font-size: 0.72rem;
     }
   }
 </style>

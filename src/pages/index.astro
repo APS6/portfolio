@@ -28,7 +28,7 @@ const now = new Date();
 const local = new Date(now.getTime() + 19800000);
 const christmas =
   preview.get("holiday") === "on" ||
-  (local.toISOString().slice(0, 10) >= "2026-12-23" && local.toISOString().slice(0, 10) <= "2026-12-26");
+  (local.toISOString().slice(0, 10) >= "2026-12-23" && local.toISOString().slice(0, 10) <= "2026-12-31");
 const time = preview.get("time");
 const night = time === "night" || (time !== "day" && (local.getUTCHours() < 6 || local.getUTCHours() >= 18));
 const codes = { clear: 0, cloudy: 3, fog: 45, rain: 61, thunderstorm: 95 };
@@ -51,28 +51,49 @@ const sky =
 ---
 
 <Layout>
-  <div class="wrap">
-    <nav>
-      <span class="logo">APS</span>
-      <a href="https://github.com/APS6">github</a>
-      <a href="#stats">stats</a>
+  <div class="wrap w-[min(896px,calc(100%-1rem))] m-auto">
+    <nav class="flex items-center gap-4 px-4 py-1 mt-2 rounded bg-(--panel)">
+      <span class="mr-auto text-(--rose) text-2xl font-medium leading-8">APS</span>
+      <a class="text-(--muted) underline" href="https://github.com/APS6">github</a>
+      <a class="text-(--muted) underline" href="#stats">stats</a>
     </nav>
-    <header>
+    <header class="relative isolate flex items-center justify-between pt-10 pr-[3%] pb-[9.8rem] pl-[1%] max-[650px]:pt-[2.8rem] max-[650px]:px-2 max-[650px]:pb-[8.2rem]">
       {christmas && <Christmas />}
       <Hills night={night} sky={sky} />
-      <div class="intro">
-        <h1>Anirudha</h1>
-        <p>I just wanna build shi</p>
-        <div class="pills">
+      <div class="intro max-[650px]:max-w-[calc(100%-clamp(95px,30vw,165px)-0.5rem)]">
+        <h1 class="text-(--rose) text-[clamp(2.1rem,8vw,3.75rem)] leading-[1.1] font-bold tracking-normal">Anirudha</h1>
+        <p class="mt-[0.7rem] mb-3 text-[clamp(0.82rem,2vw,1.08rem)]">I just wanna build shi</p>
+        <div class="flex flex-wrap items-center gap-[0.55rem] text-[0.78rem] max-[650px]:text-[0.75rem] max-[650px]:gap-[0.45rem]">
           {presence ? (
             <>
-              <span class:list={["pill", { on: presence.online }]}>
+              <span
+                class:list={[
+                  "inline-flex items-center gap-[0.46em] px-[0.65em] rounded-2xl whitespace-nowrap before:content-[''] before:w-[0.49em] before:h-[0.49em] before:rounded-full before:bg-current",
+                  presence.online
+                    ? "text-(--green)"
+                    : "text-(--muted) ",
+                ]}
+              >
                 {presence.online ? "online" : "not online"}
               </span>
-              <span class:list={["pill", { coding: presence.coding }]}>
-                {presence.coding ? "coding" : "not coding"}
+              <span
+                class:list={[
+                  "inline-flex items-center gap-[0.46em] px-[0.65em] rounded-2xl whitespace-nowrap before:content-[''] before:w-[0.49em] before:h-[0.49em] before:rounded-full before:bg-current",
+                  presence.coding
+                    ? "text-(--foam)"
+                    : "text-(--muted) ",
+                ]}
+              >
+                {presence.coding ? "building" : "not building"}
               </span>
-              <span class:list={["pill", { studying: presence.studying }]}>
+              <span
+                class:list={[
+                  "inline-flex items-center gap-[0.46em] px-[0.65em] rounded-2xl whitespace-nowrap before:content-[''] before:w-[0.49em] before:h-[0.49em] before:rounded-full before:bg-current",
+                  presence.studying
+                    ? "text-(--gold)"
+                    : "text-(--muted) ",
+                ]}
+              >
                 {presence.studying ? "studying" : "not studying"}
               </span>
             </>
@@ -81,21 +102,21 @@ const sky =
           )}
         </div>
       </div>
-      <div class="portrait">
+      <div class="portrait max-[650px]:absolute max-[650px]:right-0 max-[650px]:top-[1.7rem]">
         <Face size="190" mood={presence?.mood} />
       </div>
     </header>
     <Weather sky={sky} night={night} temp={climate?.outdoor_temp_c} code={code}>
       <Appearance christmas={christmas} weather={!!sky}>
         {import.meta.env.DEV && (
-          <details class="preview">
-            <summary>preview</summary>
+          <details class="preview border-t border-(--line) mt-[0.55rem] pt-[0.45rem] px-2 min-[1024px]:mt-[0.3rem] min-[1024px]:pt-[0.3rem] min-[1024px]:px-[0.4rem] min-[1024px]:text-[0.85rem]">
+            <summary class="text-(--muted) cursor-pointer py-[0.45rem] min-[1024px]:py-[0.2rem]">preview</summary>
             <form id="preview-form">
               {Object.entries({ sky: Object.keys(codes), time: ["day", "night"], status: statuses }).map(
                 ([key, options]) => (
-                  <label>
+                  <label class="flex items-center justify-between gap-[0.35rem] mb-[0.45rem] text-[0.82rem] text-(--muted)">
                     {key}
-                    <select name={key}>
+                    <select name={key} class="w-[70%] p-[0.4rem] rounded-[0.4rem] bg-surface text-on-surface cursor-pointer max-[1023px]:text-base">
                       {["live", ...options].map((option) => (
                         <option
                           value={option}
@@ -108,13 +129,13 @@ const sky =
                   </label>
                 ),
               )}
-              <a href="/" id="preview-reset">reset to live</a>
+              <a href="/" id="preview-reset" class="text-(--foam) underline text-[0.82rem]">reset to live</a>
             </form>
           </details>
         )}
       </Appearance>
     </Weather>
-    <main>
+    <main class="px-2 mt-10">
       <div id="projects">
         <h2 class="text-primary font-semibold text-xl">projects</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-12 mt-4">

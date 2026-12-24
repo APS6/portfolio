@@ -1,6 +1,7 @@
 // One floating tooltip for all plots, including touch and keyboard inspection.
 const tip = document.createElement("div");
 tip.id = "chart-tip";
+tip.className = "fixed z-20 pointer-events-none whitespace-pre-line wrap-anywhere max-w-[min(22rem,calc(100vw-16px))] text-[0.9rem] leading-[1.65] w-max py-[0.7rem] px-4 bg-surface text-on-surface border border-secondary rounded-[0.85rem] shadow-[0_5px_25px_#0005]";
 tip.setAttribute("role", "tooltip");
 tip.hidden = true;
 document.body.append(tip);
@@ -26,9 +27,10 @@ export function showTip(target: Element, lines: TipRow[], x: number, y: number, 
       const row = document.createElement("div");
       if (typeof line === "string") row.textContent = line;
       else {
-        row.className = "tip-row";
+        row.className = "tip-row flex gap-[0.55rem] items-center";
         row.style.setProperty("--tone", line.color);
         const value = document.createElement("span");
+        value.className = "whitespace-nowrap ml-auto pl-4 text-(--tone)";
         value.textContent = line.value;
         row.append(line.name, value);
       }

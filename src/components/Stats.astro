@@ -58,8 +58,8 @@ const groups = [
     note: sky,
     items: [
       ["outside", unit(climate?.outdoor_temp_c, "°C")],
+      ["humidity", unit(climate?.outdoor_rh, "%")],
       ["US AQI", unit(climate?.outdoor_aqi)],
-      ["weather code", unit(climate?.outdoor_weather_code)],
     ],
   },
   {
@@ -102,11 +102,10 @@ const machines = (
 });
 ---
 
-<section id="stats">
-  <h2>stats</h2>
+<section id="stats" class="my-12 scroll-mt-4">
   <History pc={pc}>
     <Readings groups={groups} />
-    <div slot="rhythm" class="rhythm">
+    <div slot="rhythm" class="border-t border-(--line) mt-6 pt-5">
       <Heatmap
         rows={rhythm}
         ticks={Array.from({ length: 24 }, (_, i) => (i % 4 ? "" : hour(i)))}
@@ -116,11 +115,11 @@ const machines = (
     </div>
   </History>
   <div class="stat-panel">
-    <div class="heading">
-      <h3>studying</h3>
-      <small>Aristocrates</small>
+    <div class="flex items-baseline justify-between mb-4">
+      <h3 class="text-(--foam) text-lg">studying</h3>
+      <small class="text-[0.9rem] max-[760px]:text-[0.8rem] text-(--muted)">Aristocrates</small>
     </div>
-    <div class="plots">
+    <div class="grid grid-cols-[1.9fr_1fr] gap-[6%] border-t border-(--line) pt-[1.2rem] max-[760px]:grid-cols-1 max-[760px]:gap-8">
       <Heatmap
         rows={studyRows}
         first={first}
@@ -138,83 +137,25 @@ const machines = (
         title="study time · last 16 weeks"
         color="var(--iris)"
       />
-      <dl class="study">
+      <dl class="grid grid-cols-2 content-center gap-y-[1.6rem] gap-x-2 max-[760px]:grid-cols-4 max-[570px]:grid-cols-2 max-[570px]:gap-4">
         <div>
-          <dt>last 7 days</dt>
-          <dd>{unit(study?.hours_7d, "h")}</dd>
+          <dt class="text-[0.9rem] max-[760px]:text-[0.8rem] text-(--muted)">last 7 days</dt>
+          <dd class="text-[clamp(1.15rem,3vw,1.65rem)] tracking-[-0.05em] text-(--iris)">{unit(study?.hours_7d, "h")}</dd>
         </div>
         <div>
-          <dt>streak</dt>
-          <dd>{unit(study?.streak_days, "d")}</dd>
+          <dt class="text-[0.9rem] max-[760px]:text-[0.8rem] text-(--muted)">streak</dt>
+          <dd class="text-[clamp(1.15rem,3vw,1.65rem)] tracking-[-0.05em] text-(--iris)">{unit(study?.streak_days, "d")}</dd>
         </div>
         <div>
-          <dt>days studied</dt>
-          <dd>{unit(study?.study_days_count)}</dd>
+          <dt class="text-[0.9rem] max-[760px]:text-[0.8rem] text-(--muted)">days studied</dt>
+          <dd class="text-[clamp(1.15rem,3vw,1.65rem)] tracking-[-0.05em] text-(--iris)">{unit(study?.study_days_count)}</dd>
         </div>
         <div>
-          <dt>all time</dt>
-          <dd>{unit(study?.total_hours_all, "h")}</dd>
+          <dt class="text-[0.9rem] max-[760px]:text-[0.8rem] text-(--muted)">all time</dt>
+          <dd class="text-[clamp(1.15rem,3vw,1.65rem)] tracking-[-0.05em] text-(--iris)">{unit(study?.total_hours_all, "h")}</dd>
         </div>
       </dl>
     </div>
   </div>
   <Readings groups={machines} />
 </section>
-<style>
-  .heading {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 1rem;
-  }
-  dt,
-  small {
-    font-size: 0.9rem;
-    color: var(--muted);
-  }
-  .rhythm {
-    border-top: 1px solid var(--line);
-    margin-top: 1.5rem;
-    padding-top: 1.25rem;
-  }
-  .study {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-content: center;
-    gap: 1.6rem 0.5rem;
-  }
-  .study dd {
-    font-size: clamp(1.15rem, 3vw, 1.65rem);
-    letter-spacing: -0.05em;
-  }
-  .plots {
-    display: grid;
-    grid-template-columns: 1.9fr 1fr;
-    gap: 6%;
-    border-top: 1px solid var(--line);
-    padding-top: 1.2rem;
-  }
-
-  .study dd {
-    color: var(--iris);
-  }
-  @media (max-width: 760px) {
-    .plots {
-      grid-template-columns: 1fr;
-      gap: 2rem;
-    }
-    .study {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    dt,
-    small {
-      font-size: 0.8rem;
-    }
-  }
-  @media (max-width: 570px) {
-    .study {
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-    }
-  }
-</style>

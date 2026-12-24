@@ -3,18 +3,19 @@ const bulbs = ["#ffd893", "#ff919f", "#94e2be", "#ffe2a6", "#a4cfff"];
 const swags = [0, 1, 2, 3];
 ---
 
-<div id="lights" aria-hidden="true">
-  <div class="snow">
+<div id="lights" class="pointer-events-none absolute inset-0" aria-hidden="true">
+  <div class="snow fixed inset-0 overflow-hidden -z-1 text-[#f5f6ff]">
     {Array.from({ length: 136 }, (_, i) => (
       <i
+        class="absolute left-(--x) top-(--y) font-sans text-[15px] leading-none not-italic opacity-(--a) empty:w-(--size) empty:h-(--size) empty:rounded-full empty:bg-current max-[650px]:even:hidden"
         style={`--x:${(i * 61.803) % 100}%;--y:${(i * 37.17) % 100}%;--size:${1.3 + (i % 6) * 0.55}px;--t:${10 + (i % 13)}s;--delay:-${(i * 4.131) % 25}s;--a:${0.18 + (i % 5) * 0.115}`}
       >
         {i % 13 === 0 ? "❄" : ""}
       </i>
     ))}
   </div>
-  <div class="garland">
-    <svg viewBox="0 0 880 68" fill="none">
+  <div class="absolute inset-x-0 top-0 overflow-hidden">
+    <svg class="block w-full max-[650px]:w-[200%] h-auto overflow-visible" viewBox="0 0 880 68" fill="none">
       <defs>
         <g id="garland-bough">
           <path d="M0 0 Q110 51 220 0" stroke="#21423f" stroke-width="10" />
@@ -73,7 +74,7 @@ const swags = [0, 1, 2, 3];
       ))}
     </svg>
   </div>
-  <svg class="village" viewBox="0 0 896 165" preserveAspectRatio="xMidYMax meet">
+  <svg class="absolute bottom-0 left-0 w-full -z-1 [mask-image:linear-gradient(to_right,transparent,#000_5%_95%,transparent)]" viewBox="0 0 896 165" preserveAspectRatio="xMidYMax meet">
     <defs>
       <g id="fir">
         <path d="M0 0v-27" stroke="#79544c" stroke-width="8" />
@@ -146,58 +147,14 @@ const swags = [0, 1, 2, 3];
   </svg>
 </div>
 <style>
-  #lights {
-    pointer-events: none;
-    position: absolute;
-    inset: 0;
-  }
   :global(html[data-christmas="off"]) #lights {
     display: none;
-  }
-  .garland {
-    position: absolute;
-    inset: 0 0 auto;
-    overflow: hidden;
-  }
-  .garland svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    overflow: visible;
   }
   .bulb {
     filter: drop-shadow(0 0 5px var(--bulb)) drop-shadow(0 0 10px var(--bulb));
   }
   .star {
     filter: drop-shadow(0 0 6px #ffc36b);
-  }
-  .village {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    z-index: -1;
-    mask-image: linear-gradient(to right, transparent, #000 5% 95%, transparent);
-  }
-  .snow {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    z-index: -1;
-    color: #f5f6ff;
-  }
-  .snow i {
-    position: absolute;
-    left: var(--x);
-    top: var(--y);
-    font: normal 15px/1 sans-serif;
-    opacity: var(--a);
-  }
-  .snow i:empty {
-    width: var(--size);
-    height: var(--size);
-    border-radius: 100%;
-    background: currentColor;
   }
   @media (prefers-reduced-motion: no-preference) {
     .snow i {
@@ -236,21 +193,9 @@ const swags = [0, 1, 2, 3];
   :global(html:not([data-christmas="off"]) body:has(#lights:not([hidden])) .hills) {
     z-index: -2;
   }
-  :global(html:not([data-christmas="off"]) body:has(#lights:not([hidden])) h2::after) {
-    content: "✦";
-    font-size: 0.85em;
-    color: #ffda92;
-    margin-left: 0.6em;
-  }
   @media (max-width: 650px) {
-    .garland svg {
-      width: 200%;
-    }
     :global(html:not([data-christmas="off"]) body:has(#lights:not([hidden])) .portrait) {
       top: 3.7rem;
-    }
-    .snow i:nth-child(even) {
-      display: none;
     }
   }
   :global(body:has(#lights:not([hidden])) main) {

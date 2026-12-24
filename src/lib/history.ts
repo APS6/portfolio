@@ -347,7 +347,7 @@ function calendar(
 
 class DesktopHistory extends HTMLElement {
   private data!: History & { date: string };
-  private range = 60;
+  private range = 90;
   private dim = "model";
   private unit = "tokens";
   private mode = "combined";

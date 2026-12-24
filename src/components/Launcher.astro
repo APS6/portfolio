@@ -11,11 +11,16 @@ const times = ["live", "day", "night"];
 const statuses = ["live", "coding", "studying", "online", "idle", "asleep"];
 ---
 
-<dialog id="launcher" aria-label="Command palette">
-  <div class="launcher-head">
-    <span class="prompt" aria-hidden="true">&gt;</span>
+<dialog
+  id="launcher"
+  aria-label="Command palette"
+  class="fixed top-[min(14vh,7.5rem)] max-[650px]:top-3 left-1/2 -translate-x-1/2 m-0 p-0 w-[min(31rem,calc(100vw-1.5rem))] max-h-[min(32rem,74dvh)] max-[650px]:max-h-[70dvh] bg-(--panel) text-on-surface border border-(--line) rounded-xl shadow-[0_22px_60px_#0008] font-mono text-[0.88rem] leading-[1.45] overflow-hidden open:flex open:flex-col backdrop:bg-[#09091966] backdrop:backdrop-blur-[3px]"
+>
+  <div class="flex items-center gap-[0.55rem] py-[0.7rem] px-[0.9rem] border-b border-(--line) bg-[color-mix(in_srgb,var(--color-surface)_45%,var(--panel))]">
+    <span class="text-(--rose) font-bold" aria-hidden="true">&gt;</span>
     <input
       id="launcher-input"
+      class="flex-1 min-w-0 bg-transparent border-0 text-on-surface font-inherit text-[0.94rem] outline-none placeholder:text-(--muted)"
       type="text"
       placeholder="theme, effects, jump..."
       autocomplete="off"
@@ -24,70 +29,70 @@ const statuses = ["live", "coding", "studying", "online", "idle", "asleep"];
       aria-controls="launcher-list"
       aria-autocomplete="list"
     />
-    <kbd>esc</kbd>
+    <kbd class="inline-block px-[0.36rem] py-[0.08rem] text-[0.72rem] leading-[1.3] font-mono text-(--muted) bg-surface border border-(--line) rounded">esc</kbd>
   </div>
-  <div id="launcher-list" role="listbox">
+  <div id="launcher-list" role="listbox" class="flex flex-col overflow-y-auto overscroll-contain p-[0.45rem] flex-1">
     <div class="group" data-group="themes">
-      <div class="group-label">themes</div>
+      <div class="text-[0.72rem] text-(--muted) px-[0.55rem] pt-[0.15rem] pb-[0.28rem] lowercase">themes</div>
       {themes.map(({ id, name }) => (
         <button
           type="button"
-          class="item"
+          class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)"
           role="option"
           data-kind="theme"
           data-value={id}
           data-search={`theme ${name.toLowerCase()} ${id}`}
         >
-          <span class="sample" data-theme={id} aria-hidden="true">
-            <i></i>
-            <i></i>
-            <i></i>
+          <span class="inline-flex items-center" data-theme={id} aria-hidden="true">
+            <i class="w-[10px] h-[10px] rounded-full bg-primary shadow-[0_0_0_1px_var(--color-surface)]"></i>
+            <i class="w-[10px] h-[10px] rounded-full bg-secondary -ml-[2px] shadow-[0_0_0_1px_var(--color-surface)]"></i>
+            <i class="w-[10px] h-[10px] rounded-full bg-tertiary -ml-[2px] shadow-[0_0_0_1px_var(--color-surface)]"></i>
           </span>
           <span class="label">{name}</span>
-          <span class="meta"></span>
+          <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)"></span>
         </button>
       ))}
     </div>
 
     {(weather || christmas) && (
-      <div class="group" data-group="effects">
-        <div class="group-label">effects</div>
+      <div class="group mt-[0.45rem] pt-[0.45rem] border-t border-[color-mix(in_srgb,var(--line)_65%,transparent)]" data-group="effects">
+        <div class="text-[0.72rem] text-(--muted) px-[0.55rem] pt-[0.15rem] pb-[0.28rem] lowercase">effects</div>
         {weather && (
           <button
             type="button"
-            class="item"
+            class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)"
             role="option"
             data-kind="effect"
             data-value="weather"
             data-search="weather effects"
           >
             <span class="label">weather effects</span>
-            <span class="meta" data-state-for="effects"></span>
+            <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)" data-state-for="effects"></span>
           </button>
         )}
         {christmas && (
           <button
             type="button"
-            class="item"
+            class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)"
             role="option"
             data-kind="effect"
             data-value="christmas"
             data-search="christmas lights snow"
           >
             <span class="label">Christmas</span>
-            <span class="meta" data-state-for="holiday"></span>
+            <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)" data-state-for="holiday"></span>
           </button>
         )}
       </div>
     )}
 
     {dev && (
-      <div class="group" data-group="preview">
-        <div class="group-label">preview</div>
+      <div class="group mt-[0.45rem] pt-[0.45rem] border-t border-[color-mix(in_srgb,var(--line)_65%,transparent)]" data-group="preview">
+        <div class="text-[0.72rem] text-(--muted) px-[0.55rem] pt-[0.15rem] pb-[0.28rem] lowercase">preview</div>
         {statuses.map((s) => (
           <button
             type="button"
-            class="item"
+            class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)"
             role="option"
             data-kind="preview"
             data-key="status"
@@ -95,13 +100,13 @@ const statuses = ["live", "coding", "studying", "online", "idle", "asleep"];
             data-search={`preview status ${s}`}
           >
             <span class="label">status: {s}</span>
-            <span class="meta"></span>
+            <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)"></span>
           </button>
         ))}
         {skies.map((s) => (
           <button
             type="button"
-            class="item"
+            class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)"
             role="option"
             data-kind="preview"
             data-key="sky"
@@ -109,13 +114,13 @@ const statuses = ["live", "coding", "studying", "online", "idle", "asleep"];
             data-search={`sky ${s}`}
           >
             <span class="label">sky: {s}</span>
-            <span class="meta"></span>
+            <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)"></span>
           </button>
         ))}
         {times.map((t) => (
           <button
             type="button"
-            class="item"
+            class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)"
             role="option"
             data-kind="preview"
             data-key="time"
@@ -123,80 +128,80 @@ const statuses = ["live", "coding", "studying", "online", "idle", "asleep"];
             data-search={`preview time ${t}`}
           >
             <span class="label">time: {t}</span>
-            <span class="meta"></span>
+            <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)"></span>
           </button>
         ))}
         <button
           type="button"
-          class="item"
+          class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)"
           role="option"
           data-kind="preview-reset"
           data-search="preview reset to live clear overrides"
         >
           <span class="label">reset preview to live</span>
-          <span class="meta">live</span>
+          <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)">live</span>
         </button>
       </div>
     )}
 
-    <div class="group" data-group="navigate">
-      <div class="group-label">navigate</div>
-      <button type="button" class="item" role="option" data-kind="nav" data-value="#top" data-search="jump go top home">
+    <div class="group mt-[0.45rem] pt-[0.45rem] border-t border-[color-mix(in_srgb,var(--line)_65%,transparent)]" data-group="navigate">
+      <div class="text-[0.72rem] text-(--muted) px-[0.55rem] pt-[0.15rem] pb-[0.28rem] lowercase">navigate</div>
+      <button type="button" class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)" role="option" data-kind="nav" data-value="#top" data-search="jump go top home">
         <span class="label">top</span>
-        <span class="meta">section</span>
+        <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)">section</span>
       </button>
       <button
         type="button"
-        class="item"
+        class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)"
         role="option"
         data-kind="nav"
         data-value="#projects"
         data-search="jump go projects"
       >
         <span class="label">projects</span>
-        <span class="meta">section</span>
+        <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)">section</span>
       </button>
       <button
         type="button"
-        class="item"
+        class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)"
         role="option"
         data-kind="nav"
         data-value="#stats"
         data-search="jump go stats graphs telemetry"
       >
         <span class="label">stats</span>
-        <span class="meta">section</span>
+        <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)">section</span>
       </button>
       <button
         type="button"
-        class="item"
+        class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)"
         role="option"
         data-kind="nav"
         data-value="#contact"
         data-search="jump go contact email links"
       >
         <span class="label">contact</span>
-        <span class="meta">section</span>
+        <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)">section</span>
       </button>
       <button
         type="button"
-        class="item"
+        class="item group/item flex items-center gap-[0.6rem] w-full text-left py-[0.46rem] px-[0.6rem] rounded-[7px] text-on-surface cursor-pointer aria-selected:bg-[color-mix(in_srgb,var(--foam)_14%,var(--color-surface))] aria-selected:text-(--foam)"
         role="option"
         data-kind="link"
         data-value="https://github.com/APS6"
         data-search="open github profile"
       >
         <span class="label">github</span>
-        <span class="meta">external</span>
+        <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)">external</span>
       </button>
     </div>
 
-    <div class="empty" hidden>no matching commands</div>
+    <div class="empty py-[1.4rem] px-[0.6rem] text-center text-(--muted)" hidden>no matching commands</div>
   </div>
-  <div class="launcher-foot">
-    <span><kbd>↑↓</kbd> navigate</span>
-    <span><kbd>↵</kbd> run</span>
-    <span><kbd>esc</kbd> close</span>
+  <div class="flex max-[650px]:hidden gap-4 items-center py-[0.48rem] px-[0.9rem] border-t border-(--line) text-[0.74rem] text-(--muted) bg-[color-mix(in_srgb,var(--color-surface)_35%,var(--panel))]">
+    <span><kbd class="inline-block px-[0.36rem] py-[0.08rem] text-[0.72rem] leading-[1.3] font-mono text-(--muted) bg-surface border border-(--line) rounded">↑↓</kbd> navigate</span>
+    <span><kbd class="inline-block px-[0.36rem] py-[0.08rem] text-[0.72rem] leading-[1.3] font-mono text-(--muted) bg-surface border border-(--line) rounded">↵</kbd> run</span>
+    <span><kbd class="inline-block px-[0.36rem] py-[0.08rem] text-[0.72rem] leading-[1.3] font-mono text-(--muted) bg-surface border border-(--line) rounded">esc</kbd> close</span>
   </div>
 </dialog>
 
@@ -448,148 +453,3 @@ const statuses = ["live", "coding", "studying", "online", "idle", "asleep"];
     syncStates();
   });
 </script>
-
-<style>
-  #launcher {
-    position: fixed;
-    inset: min(14vh, 7.5rem) auto auto 50%;
-    transform: translateX(-50%);
-    margin: 0;
-    padding: 0;
-    width: min(31rem, calc(100vw - 1.5rem));
-    max-height: min(32rem, 74dvh);
-    background: var(--panel);
-    color: var(--color-on-surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    box-shadow: 0 22px 60px #0008;
-    font: 0.88rem/1.45 var(--font-mono);
-    overflow: hidden;
-  }
-  #launcher[open] {
-    display: flex;
-    flex-direction: column;
-  }
-  #launcher::backdrop {
-    background: #09091966;
-    backdrop-filter: blur(3px);
-  }
-  .launcher-head {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.7rem 0.9rem;
-    border-bottom: 1px solid var(--line);
-    background: color-mix(in srgb, var(--color-surface) 45%, var(--panel));
-  }
-  .prompt {
-    color: var(--rose);
-    font-weight: 700;
-  }
-  #launcher-input {
-    flex: 1;
-    min-width: 0;
-    background: transparent;
-    border: 0;
-    color: var(--color-on-surface);
-    font: inherit;
-    font-size: 0.94rem;
-    outline: none;
-  }
-  #launcher-input::placeholder {
-    color: var(--muted);
-  }
-  #launcher-list {
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0.45rem;
-    flex: 1;
-  }
-  .group + .group {
-    margin-top: 0.45rem;
-    padding-top: 0.45rem;
-    border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
-  }
-  .group-label {
-    font-size: 0.72rem;
-    color: var(--muted);
-    padding: 0.15rem 0.55rem 0.28rem;
-    text-transform: lowercase;
-  }
-  .item {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    width: 100%;
-    text-align: left;
-    padding: 0.46rem 0.6rem;
-    border-radius: 7px;
-    color: var(--color-on-surface);
-    cursor: pointer;
-  }
-  .item[aria-selected="true"] {
-    background: color-mix(in srgb, var(--foam) 14%, var(--color-surface));
-    color: var(--foam);
-  }
-  .item[data-active="true"] .meta {
-    color: var(--rose);
-  }
-  .meta {
-    margin-left: auto;
-    font-size: 0.76rem;
-    color: var(--muted);
-  }
-  .sample {
-    display: inline-flex;
-    align-items: center;
-  }
-  .sample i {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--color-primary);
-    box-shadow: 0 0 0 1px var(--color-surface);
-  }
-  .sample i + i {
-    margin-left: -2px;
-    background: var(--color-secondary);
-  }
-  .sample i + i:last-child {
-    background: var(--color-tertiary);
-  }
-  .empty {
-    padding: 1.4rem 0.6rem;
-    text-align: center;
-    color: var(--muted);
-  }
-  .launcher-foot {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    padding: 0.48rem 0.9rem;
-    border-top: 1px solid var(--line);
-    font-size: 0.74rem;
-    color: var(--muted);
-    background: color-mix(in srgb, var(--color-surface) 35%, var(--panel));
-  }
-  kbd {
-    display: inline-block;
-    padding: 0.08rem 0.36rem;
-    font: 0.72rem/1.3 var(--font-mono);
-    color: var(--muted);
-    background: var(--color-surface);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-  }
-  @media (max-width: 650px) {
-    #launcher {
-      inset: 0.75rem auto auto 50%;
-      max-height: 70dvh;
-    }
-    .launcher-foot {
-      display: none;
-    }
-  }
-</style>

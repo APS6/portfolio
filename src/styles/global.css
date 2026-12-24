@@ -43,179 +43,28 @@
   --rose: color-mix(in srgb, var(--color-primary) 70%, white);
   --muted: color-mix(in srgb, var(--color-on-surface-variant) 40%, var(--color-on-surface));
 }
-.wrap {
-  width: min(896px, 100% - 1rem);
-  margin: auto;
-}
-a:hover {
-  color: var(--rose);
-}
-:focus-visible {
-  outline: 2px solid var(--foam);
-  outline-offset: 4px;
-}
-nav,
-.pills {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-nav {
-  padding: 0.25rem 1rem;
-  margin-top: 0.5rem;
-  border-radius: 4px;
-  background: var(--panel);
-}
-nav a {
-  color: var(--muted);
-  text-decoration: underline;
-}
-.logo {
-  margin-right: auto;
-  color: var(--rose);
-  font-size: 1.5rem;
-  font-weight: 500;
-  line-height: 2rem;
-}
-header {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 2.5rem 3% 6.8rem 1%;
-}
-.hills {
-  position: absolute;
-  z-index: -1;
-  width: 100%;
-  height: clamp(110px, 16vw, 155px);
-  bottom: 0;
-  left: 0;
-  mask-image: linear-gradient(90deg, transparent, #000 6% 94%, transparent);
-}
-.portrait svg {
-  width: clamp(120px, 25vw, 224px);
-  height: auto;
-  stroke-width: 1.55;
-}
-h1 {
-  color: var(--rose);
-  font-size: clamp(2.1rem, 8vw, 3.75rem);
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: normal;
-}
-.intro p {
-  margin: 0.7rem 0 1.25rem;
-  font-size: clamp(0.82rem, 2vw, 1.08rem);
-}
-.pills {
-  gap: 0.55rem;
-  font-size: 0.78rem;
-}
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.46em;
-  padding: 0.25em 0.65em;
-  color: var(--muted);
-  border-radius: 1rem;
-  background: var(--panel);
-}
-.pill:before {
-  content: "";
-  width: 0.49em;
-  height: 0.49em;
-  border-radius: 50%;
-  background: currentColor;
-}
-.on {
-  color: var(--green);
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-.coding {
-  color: var(--foam);
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-.studying {
-  color: var(--gold);
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-main {
-  padding: 0 0.5rem;
-  margin-top: 2.5rem;
-}
-#stats {
-  margin: 3rem 0;
-  scroll-margin-top: 1rem;
-}
-#stats h2 {
-  font-size: 1.25rem;
-  color: var(--rose);
-  font-weight: 600;
-  margin-bottom: 1rem;
-}
-#stats h3 {
-  color: var(--foam);
-  font-size: 1.125rem;
-}
-@media (max-width: 650px) {
-  header {
-    padding: 2.8rem 0.5rem 6rem;
+
+@layer base {
+  a:hover {
+    color: var(--rose);
   }
-  .hills {
-    height: clamp(85px, 16vw, 105px);
-  }
-  .pills {
-    font-size: clamp(0.59rem, 2.65vw, 0.76rem);
-    gap: 0.35em;
-  }
-  .portrait {
-    position: absolute;
-    right: 0;
-    top: 1.7rem;
-  }
-  .portrait svg {
-    width: clamp(95px, 30vw, 165px);
+  :focus-visible {
+    outline: 2px solid var(--foam);
+    outline-offset: 4px;
   }
 }
 
-#chart-tip {
-  position: fixed;
-  z-index: 20;
-  pointer-events: none;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  max-width: min(22rem, calc(100vw - 16px));
-  font-size: 0.9rem;
-  line-height: 1.65;
-  width: max-content;
-  padding: 0.7rem 1rem;
-  background: var(--color-surface);
-  color: var(--color-on-surface);
-  border: 1px solid var(--color-secondary);
-  border-radius: 0.85rem;
-  box-shadow: 0 5px 25px #0005;
+.stat-panel {
+  @apply border-2 border-outline rounded-[7px] bg-surface-variant p-[clamp(0.85rem,2.3vw,1.4rem)] min-w-0;
 }
-#chart-tip::first-line {
-  color: var(--rose);
-}
-#stats .stat-panel {
-  border: 2px solid var(--color-outline);
-  border-radius: 7px;
-  background: var(--color-surface-variant);
-  padding: clamp(0.85rem, 2.3vw, 1.4rem);
-  min-width: 0;
-}
+
+/* Tooltip pseudo-elements created dynamically by src/lib/tooltip.ts */
+#chart-tip::first-line,
 #chart-tip > div:first-child {
   color: var(--rose);
-  margin-bottom: 0.24rem;
 }
-.tip-row {
-  display: flex;
-  gap: 0.55rem;
-  align-items: center;
+#chart-tip > div:first-child {
+  margin-bottom: 0.24rem;
 }
 .tip-row::before {
   flex-shrink: 0;
@@ -224,10 +73,4 @@ main {
   width: 0.65rem;
   height: 0.65rem;
   border-radius: 50%;
-}
-.tip-row span {
-  white-space: nowrap;
-  margin-left: auto;
-  padding-left: 1rem;
-  color: var(--tone);
 }

@@ -5,17 +5,30 @@ interface Props {
 const { groups } = Astro.props;
 ---
 
-<div class:list={["readings", { machines: groups.length === 2 }]}>
+<div
+  class:list={[
+    "readings grid gap-4",
+    groups.length === 2
+      ? "machines grid-cols-2 max-[500px]:grid-cols-1 mt-4"
+      : "grid-cols-3 max-[780px]:grid-cols-1",
+  ]}
+>
   {groups.map(({ name, note, items }) => (
     <div class="stat-panel">
-      <div class="heading">
-        <h3>{name}</h3>
-        <small>{note}</small>
+      <div class="flex justify-between items-baseline gap-[0.35rem] flex-wrap mb-[0.85rem]">
+        <h3 class="text-(--foam) text-lg">{name}</h3>
+        <small class="text-[0.9rem] text-(--muted)">{note}</small>
       </div>
-      <dl>
+      <dl class={groups.length === 2 ? "" : "max-[780px]:grid max-[780px]:grid-cols-3 max-[780px]:gap-[0.4rem] max-[360px]:block"}>
         {items.map(([key, value]) => (
-          <div>
-            <dt>{key}</dt>
+          <div
+            class={
+              groups.length === 2
+                ? "flex justify-between items-baseline gap-[0.35rem] flex-wrap mt-[0.35rem] text-base"
+                : "flex justify-between items-baseline gap-[0.35rem] flex-wrap mt-[0.35rem] text-base max-[780px]:block max-[360px]:flex"
+            }
+          >
+            <dt class={groups.length === 2 ? "text-[0.9rem] text-(--muted)" : "text-[0.9rem] max-[780px]:text-[0.8rem] text-(--muted)"}>{key}</dt>
             <dd>{value}</dd>
           </div>
         ))}
@@ -23,64 +36,3 @@ const { groups } = Astro.props;
     </div>
   ))}
 </div>
-
-<style>
-  .readings {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1rem;
-  }
-  .machines {
-    grid-template-columns: 1fr 1fr;
-    margin-top: 1rem;
-  }
-  .heading,
-  dl div {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.35rem;
-    flex-wrap: wrap;
-  }
-  .heading {
-    margin-bottom: 0.85rem;
-  }
-  small,
-  dt {
-    font-size: 0.9rem;
-    color: var(--muted);
-  }
-  dl div {
-    margin-top: 0.35rem;
-    font-size: 1rem;
-  }
-  @media (max-width: 780px) {
-    .readings:not(.machines) {
-      grid-template-columns: 1fr;
-    }
-    .readings:not(.machines) dl {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.4rem;
-    }
-    .readings:not(.machines) dl div {
-      display: block;
-    }
-    dt {
-      font-size: 0.8rem;
-    }
-  }
-  @media (max-width: 360px) {
-    .readings:not(.machines) dl {
-      display: block;
-    }
-    .readings:not(.machines) dl div {
-      display: flex;
-    }
-  }
-  @media (max-width: 500px) {
-    .machines {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>

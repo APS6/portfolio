@@ -11,20 +11,21 @@ const max = Math.max(1, ...rows.flat().map((c) => c.value));
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 ---
 
-<figure style={`--tone:${color};--cols:${ticks.length}`}>
-  <figcaption>{title}</figcaption>
+<figure class="min-w-0" style={`--tone:${color};--cols:${ticks.length}`}>
+  <figcaption class="text-base mb-4">{title}</figcaption>
   {rows.length ? (
     <activity-grid>
-      <div class="gridmap">
+      <div class="grid grid-cols-[2rem_repeat(var(--cols),minmax(0,1fr))] gap-[clamp(2px,0.32vw,4px)] items-center">
         <span></span>
         {ticks.map((tick) => (
-          <small>{tick}</small>
+          <small class="text-(--muted) text-[0.78rem] max-[450px]:text-[0.62rem] leading-none min-w-0 whitespace-nowrap">{tick}</small>
         ))}
         {rows.map((row, i) => (
           <>
-            <small>{days[(first + i) % 7]}</small>
+            <small class="text-(--muted) text-[0.78rem] max-[450px]:text-[0.62rem] leading-none min-w-0 whitespace-nowrap">{days[(first + i) % 7]}</small>
             {row.map(({ value, label }, j) => (
               <button
+                class="rounded-[3px] h-[clamp(12px,2vw,19px)] max-[450px]:h-[15px] cursor-crosshair bg-[color-mix(in_srgb,var(--tone)_var(--strength),var(--color-surface))] hover:shadow-[0_0_0_1.5px_white] focus-visible:shadow-[0_0_0_1.5px_white]"
                 tabindex={i + j === 0 ? 0 : -1}
                 aria-label={label}
                 style={`--strength:${value ? 22 + 78 * Math.sqrt(value / max) : 0}%`}
@@ -33,18 +34,18 @@ const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
           </>
         ))}
       </div>
-      <div class="key">
-        <span>
+      <div class="flex items-center justify-end gap-1 mt-[0.85rem] min-h-4 flex-wrap text-(--muted) text-[0.78rem] max-[450px]:text-[0.62rem] leading-none">
+        <span class="flex items-center gap-1">
           less{" "}
           {[0, 30, 55, 80, 100].map((n) => (
-            <i style={`--strength:${n}%`}></i>
+            <i class="rounded-[3px] w-[10px] h-[10px] bg-[color-mix(in_srgb,var(--tone)_var(--strength),var(--color-surface))]" style={`--strength:${n}%`}></i>
           ))}{" "}
           more
         </span>
       </div>
     </activity-grid>
   ) : (
-    <p>no readings yet</p>
+    <p class="text-(--muted) text-[0.78rem] leading-none">no readings yet</p>
   )}
 </figure>
 <script>
@@ -74,67 +75,3 @@ const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     },
   );
 </script>
-<style>
-  figure {
-    min-width: 0;
-  }
-  figcaption {
-    font-size: 1rem;
-    margin-bottom: 1rem;
-  }
-  .gridmap {
-    display: grid;
-    grid-template-columns: 2rem repeat(var(--cols), minmax(0, 1fr));
-    gap: clamp(2px, 0.32vw, 4px);
-    align-items: center;
-  }
-  small,
-  p,
-  .key {
-    color: var(--muted);
-    font-size: 0.78rem;
-    line-height: 1;
-  }
-  small {
-    min-width: 0;
-    white-space: nowrap;
-  }
-  button,
-  i {
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--tone) var(--strength), var(--color-surface));
-  }
-  button {
-    height: clamp(12px, 2vw, 19px);
-    cursor: crosshair;
-  }
-  button:is(:hover, :focus-visible) {
-    box-shadow: 0 0 0 1.5px white;
-  }
-  .key,
-  .key span {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .key {
-    justify-content: flex-end;
-    margin-top: 0.85rem;
-    min-height: 1rem;
-    flex-wrap: wrap;
-  }
-  i {
-    width: 10px;
-    height: 10px;
-  }
-
-  @media (max-width: 450px) {
-    .key,
-    small {
-      font-size: 0.62rem;
-    }
-    button {
-      height: 15px;
-    }
-  }
-</style>

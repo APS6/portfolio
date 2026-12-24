@@ -106,6 +106,7 @@ const schemas = {
     indoor_dew_point_c: reading,
     comfort_band: z.enum(["Dry", "Crisp", "Comfortable", "Muggy", "Oppressive"]).nullish().catch(null),
     outdoor_temp_c: reading,
+    outdoor_rh: reading,
     outdoor_weather_code: reading,
     outdoor_aqi: reading,
   }),
