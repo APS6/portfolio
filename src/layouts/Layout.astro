@@ -37,6 +37,7 @@ import SpeedInsights from "@vercel/speed-insights/astro";
             href="/apple-touch-icon.png"
         />
         <link rel="manifest" href="/site.webmanifest" />
+        <link rel="preload" href="/api/history.json" as="fetch" crossorigin="anonymous" fetchpriority="low" />
         <meta name="viewport" content="width=device-width" />
         <meta name="generator" content="{Astro.generator}" />
         <link rel="canonical" href="https://anirudhasah.com" />

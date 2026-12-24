@@ -328,6 +328,7 @@ function calendar(
   series: Series,
   fmt: Format,
   detail?: (i: number) => string,
+  scrollLeft?: number,
 ) {
   const figure = document.createElement("figure");
   const max = Math.max(1, ...series.values);
@@ -349,7 +350,17 @@ function calendar(
 
   bindCursor(figure, labels, 53, describe, 7, true);
   parent.append(figure);
-  scroll.scrollLeft = scroll.scrollWidth;
+  const alignScroll = () => {
+    scroll.scrollLeft = scrollLeft ?? scroll.scrollWidth;
+  };
+  if ("ResizeObserver" in window) {
+    new ResizeObserver((_, ro) => {
+      ro.disconnect();
+      alignScroll();
+    }).observe(scroll);
+  } else {
+    requestAnimationFrame(alignScroll);
+  }
   return scroll;
 }
 
@@ -666,15 +677,15 @@ class DesktopHistory extends HTMLElement {
     const combined = editor.map((v, i) => v + ai[i]);
     if (!this.area("commits").firstChild)
       calendar(this.area("commits"), "git commits", labels, metric("commits", commits, 0), count);
-    const annualScroll = calendar(
+    calendar(
       area,
       "coding",
       labels,
       metric("coding", this.mode === "editor" ? editor : this.mode === "AI" ? ai : combined, 1),
       duration,
       (i) => "editor " + duration(editor[i]) + " · AI " + duration(ai[i]),
+      prevScroll,
     );
-    if (prevScroll !== undefined) annualScroll.scrollLeft = prevScroll;
   }
 }
 customElements.define("desktop-history", DesktopHistory);
