@@ -3,7 +3,7 @@ const { size = 190, color = "var(--color-on-surface)", mood = "idle" } = Astro.p
 const coding = mood === "coding";
 const study = mood === "studying";
 const sleep = mood === "asleep";
-const idle = mood === "idle";
+const idle = mood === "idle" || mood === "online";
 
 const ink = "var(--color-surface)",
   cloth = "var(--panel)",
@@ -15,6 +15,7 @@ const ink = "var(--color-surface)",
   width={size}
   height={size}
   viewBox="0 0 860 860"
+  class="w-[clamp(120px,25vw,224px)] max-[650px]:w-[clamp(95px,30vw,165px)] h-auto [stroke-width:1.55]"
   aria-label={`Anirudha · ${mood}`}
   role="img"
   fill="none"
@@ -56,7 +57,7 @@ const ink = "var(--color-surface)",
     <g
       transform={
         sleep
-          ? "translate(356 438) rotate(-23) scale(2.18) translate(-128 -128)"
+          ? "translate(352 426) rotate(-15) scale(2.18) translate(-128 -128)"
           : "translate(39 35) scale(3.05)"
       }
       stroke-width="1.7"
@@ -70,32 +71,36 @@ const ink = "var(--color-surface)",
     </g>
   ) : (
     <g transform={study ? "translate(865 -70) scale(-0.87 0.87)" : "translate(825 -200) scale(-1 1)"} stroke-width="6">
-      {/* Tilt the head about the ear while keeping the neck over the shoulder. */}
+      {/* Slimmer neck and leaner torso paired with the proportionally scaled head. */}
       <path
         d={
           study
-            ? "M162 486 C176 569 172 612 133 654 Q189 743 303 709 C288 678 290 631 317 589Z"
-            : "M148 477 C158 561 158 611 126 652 Q187 743 294 706 C277 670 280 618 306 580Z"
+            ? "M186 508 C196 572 192 618 168 658 Q218 734 292 706 C276 676 276 636 292 596Z"
+            : "M176 498 C184 568 182 616 160 656 Q216 732 288 704 C274 672 272 628 286 588Z"
         }
         fill={ink}
       />
       <path
         d={
           study
-            ? "M133 654 Q204 730 303 709 C388 753 400 836 396 915 L392 994 H64 L62 787 Q65 704 133 654Z"
-            : "M126 652 Q193 729 294 706 C380 746 394 836 391 919 L391 994 H61 L60 798 Q60 710 126 652Z"
+            ? "M168 658 Q224 724 292 708 C328 732 346 802 346 906 L344 994 H118 L116 798 Q116 708 168 658Z"
+            : "M160 656 Q220 724 288 706 C324 730 346 804 346 908 L344 994 H118 L116 804 Q116 710 160 656Z"
         }
         fill={cloth}
       />
       <path
-        d={study ? "M121 663 Q196 747 316 717" : "M114 662 Q186 746 307 713"}
+        d={study ? "M156 668 Q220 742 302 715" : "M149 666 Q214 740 298 712"}
         stroke={silver}
         stroke-width="4"
       />
       <g
-        transform={study ? "translate(-29 -17) rotate(10 223 504)" : "translate(-52 -12) rotate(-4 223 504)"}
+        transform={
+          study
+            ? "translate(-16 14) rotate(10 223 504) translate(223 610) scale(0.88) translate(-223 -610)"
+            : "translate(-30 22) rotate(-4 223 504) translate(223 610) scale(0.88) translate(-223 -610)"
+        }
       >
-        <g transform="translate(541 276) scale(-1.57 1.57)" stroke-width="3.3">
+        <g transform="translate(541 276) scale(-1.57 1.57)" stroke-width="3.75">
           <use href="#aps-tracing" />
         </g>
         {coding && (
@@ -164,23 +169,6 @@ const ink = "var(--color-surface)",
           <path d="M411 962 H788 L767 989 H439 Q411 984 411 962Z" fill={shade} />
           <path d="M556 963 L614 682 Q616 671 630 672 L803 685 Q814 686 811 700 L768 963Z" fill={ink} />
           <path d="M566 961 L624 685 L804 699" stroke={silver} stroke-width="4" />
-          <g
-            transform="translate(776 776) scale(-1 1) rotate(-21)"
-            stroke="none"
-            fill={color}
-            font-family="Arial,sans-serif"
-            font-weight="700"
-            font-size="27"
-          >
-            <text textLength="33" lengthAdjust="spacingAndGlyphs">
-              Th
-            </text>
-            <path d="M35 -14h4V0h-4Z" />
-            <circle cx="37" cy="-19" r="3.4" fill="#ff4865" />
-            <text x="41" textLength="73" lengthAdjust="spacingAndGlyphs">
-              nkPad
-            </text>
-          </g>
           <path d="M474 976 H501" stroke={silver} stroke-width="4" />
         </g>
         {/* The fold runs from the writer toward the screen hinge. */}
@@ -199,10 +187,10 @@ const ink = "var(--color-surface)",
           </g>
         )}
         <path
-          d="M61 809 C72 727 163 714 197 782 Q217 824 213 902 Q282 886 385 903 L375 974 Q256 989 127 987 Q61 987 61 929 Z"
+          d="M117 818 C126 744 192 732 216 792 Q230 832 224 912 Q290 898 382 910 L374 980 Q264 994 164 992 Q117 992 117 934 Z"
           fill={cloth}
         />
-        <path d="M213 902 Q188 905 172 920" stroke={silver} stroke-width="4" />
+        <path d="M224 912 Q204 914 188 928" stroke={silver} stroke-width="4" />
         <g class={study ? "writing" : coding ? "near" : ""}>
           {study && (
             <path
@@ -231,7 +219,7 @@ const ink = "var(--color-surface)",
             stroke-width="5"
           />
         </g>
-        <path d="M356 895 L391 900 L384 978 L348 981Z" fill={shade} />
+        <path d="M354 902 L388 907 L381 982 L346 985Z" fill={shade} />
       </g>
     </g>
   )}

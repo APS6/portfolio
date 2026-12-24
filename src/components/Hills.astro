@@ -4,22 +4,77 @@ const wet = sky === "rain" || sky === "thunderstorm";
 const haze = sky === "fog";
 const tint = night ? "var(--iris)" : wet || haze ? "var(--foam)" : "var(--rose)";
 // Draw each ridgeline through fixed peaks, with smaller crags along the way.
+const frontPeaks = [91, 101, 111, 128, 117, 131, 116, 124, 125, 113, 124, 107, 114, 105, 78];
+function ridgeY(peaks: number[], seed: number, i: number) {
+  const t = (i / 112) * (peaks.length - 1);
+  const j = Math.floor(t);
+  const y = peaks[j] + ((peaks[j + 1] ?? peaks[j]) - peaks[j]) * (t - j);
+  return Math.round(y + 2 * Math.sin(i * 1.6 + seed) + 1.7 * Math.sin(i * 7.4));
+}
 function ridge(peaks: number[], seed: number) {
-  return Array.from({ length: 113 }, (_, i) => {
-    const t = (i / 112) * (peaks.length - 1);
-    const j = Math.floor(t);
-    const y = peaks[j] + ((peaks[j + 1] ?? peaks[j]) - peaks[j]) * (t - j);
-    return `${i * 8},${Math.round(y + 2 * Math.sin(i * 1.6 + seed) + 1.7 * Math.sin(i * 7.4))}`;
-  }).join(" ");
+  return Array.from({ length: 113 }, (_, i) => `${i * 8},${ridgeY(peaks, seed, i)}`).join(" ");
+}
+const frontRidge = ridge(frontPeaks, 5);
+const frontRidgeInset = Array.from({ length: 113 }, (_, i) => `${i * 8},${ridgeY(frontPeaks, 5, i) + 4}`).join(" ");
+// Foreground silhouette curve: M0 101 Q240 173 461 142 T896 100
+function foregroundY(x: number) {
+  const evalQuad = (x0: number, x1: number, x2: number, y0: number, y1: number, y2: number) => {
+    let lo = 0;
+    let hi = 1;
+    for (let k = 0; k < 18; k++) {
+      const m = (lo + hi) / 2;
+      const bx = (1 - m) * (1 - m) * x0 + 2 * (1 - m) * m * x1 + m * m * x2;
+      if (bx < x) lo = m;
+      else hi = m;
+    }
+    const t = (lo + hi) / 2;
+    return (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * y1 + t * t * y2;
+  };
+  return x <= 461
+    ? evalQuad(0, 240, 461, 101, 173, 142)
+    : evalQuad(461, 682, 896, 142, 111, 100);
+}
+// Deterministic hash so SSR renders are identical across requests.
+const rand = (n: number) => {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+// Spread city lights evenly across the full height of the dark valley band (below frontRidge, above foreground).
+const cityLights: { x: number; y: number; r: number; o: number; fill: string }[] = [];
+const count = 60;
+for (let i = 0; i < count; i++) {
+  const x = 205 + ((i + 0.25 + rand(i * 3 + 1) * 0.5) / count) * 390;
+  const top = ridgeY(frontPeaks, 5, x / 8) + 4.5;
+  const bot = foregroundY(x) - 3;
+  if (bot - top < 4) continue;
+  // Stratified vertical offset (golden-ratio) keeps lights spread evenly from top to bottom of the band.
+  const bandT = (i * 0.618034 + rand(i * 5 + 2) * 0.22) % 1;
+  const y = top + bandT * (bot - top);
+  const bright = rand(i * 7 + 3);
+  cityLights.push({
+    x: +x.toFixed(1),
+    y: +y.toFixed(1),
+    r: +(bright > 0.72 ? 1.15 : 0.75).toFixed(2),
+    o: +(0.48 + bright * 0.45).toFixed(2),
+    fill: bright > 0.85 ? "var(--color-on-surface)" : bright > 0.66 ? "var(--rose)" : "var(--gold)",
+  });
 }
 ---
 
-<svg class="hills" viewBox="0 0 896 155" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<svg
+  class="hills absolute -z-1 w-full h-[clamp(110px,16vw,155px)] max-[650px]:h-[clamp(85px,16vw,105px)] bottom-0 left-0 [mask-image:linear-gradient(90deg,transparent,#000_6%_94%,transparent)]"
+  viewBox="0 0 896 155"
+  preserveAspectRatio="xMidYMax slice"
+  aria-hidden="true"
+>
   <defs>
     <linearGradient id="dusk" x2="0" y2="1">
       <stop stop-color={tint} stop-opacity="0" />
       <stop offset="1" stop-color={tint} stop-opacity=".18" />
     </linearGradient>
+    <clipPath id="valley-clip">
+      <polygon points={`0,155 ${frontRidgeInset} 896,155`} />
+    </clipPath>
     <path
       id="pine"
       d="M0 0V-27M-3-18L0-25 3-18M-5-12L0-21 5-12M-7-6L0-16 7-6M-8-2L0-11 8-2"
@@ -98,18 +153,15 @@ function ridge(peaks: number[], seed: number) {
     fill="color-mix(in srgb,var(--iris) 12%,var(--color-surface))"
   />
   <polygon
-    points={`0,155 ${ridge([91, 101, 111, 128, 117, 131, 116, 124, 125, 113, 124, 107, 114, 105, 78], 5)} 896,155`}
+    points={`0,155 ${frontRidge} 896,155`}
     stroke="color-mix(in srgb,var(--muted) 42%,var(--color-surface))"
     fill="color-mix(in srgb,var(--foam) 7%,var(--color-surface))"
   />
-  {Array.from({ length: 88 }, (_, i) => (
-    <circle
-      cx={120 + ((i * 137) % 675)}
-      cy={130 + Math.sin(i * 17) * 6}
-      r={i % 3 ? 0.75 : 1.2}
-      fill={i % 4 ? "var(--gold)" : "var(--rose)"}
-    />
-  ))}
+  <g clip-path="url(#valley-clip)">
+    {cityLights.map((l) => (
+      <circle cx={l.x} cy={l.y} r={l.r} fill={l.fill} opacity={l.o} />
+    ))}
+  </g>
   {haze && (
     <g fill="#ccd4e8" opacity=".19" filter="blur(5px)">
       <path d="M0 79Q104 51 269 77T636 69T898 66V90Q681 76 501 94T0 79" />
