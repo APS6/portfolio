@@ -3,9 +3,8 @@ import { themes } from "../lib/themes";
 interface Props {
   christmas: boolean;
   weather: boolean;
-  dev: boolean;
 }
-const { christmas, weather, dev } = Astro.props;
+const { christmas, weather } = Astro.props;
 const skies = ["live", "clear", "cloudy", "fog", "rain", "thunderstorm"];
 const times = ["live", "day", "night"];
 const statuses = ["live", "coding", "studying", "online", "idle", "asleep"];
@@ -86,8 +85,7 @@ const statuses = ["live", "coding", "studying", "online", "idle", "asleep"];
       </div>
     )}
 
-    {dev && (
-      <div class="group mt-[0.45rem] pt-[0.45rem] border-t border-[color-mix(in_srgb,var(--line)_65%,transparent)]" data-group="preview">
+    <div class="group mt-[0.45rem] pt-[0.45rem] border-t border-[color-mix(in_srgb,var(--line)_65%,transparent)]" data-group="preview">
         <div class="text-[0.72rem] text-(--muted) px-[0.55rem] pt-[0.15rem] pb-[0.28rem] lowercase">preview</div>
         {statuses.map((s) => (
           <button
@@ -141,8 +139,7 @@ const statuses = ["live", "coding", "studying", "online", "idle", "asleep"];
           <span class="label">reset preview to live</span>
           <span class="meta ml-auto text-[0.76rem] text-(--muted) group-data-[active=true]/item:text-(--rose)">live</span>
         </button>
-      </div>
-    )}
+    </div>
 
     <div class="group mt-[0.45rem] pt-[0.45rem] border-t border-[color-mix(in_srgb,var(--line)_65%,transparent)]" data-group="navigate">
       <div class="text-[0.72rem] text-(--muted) px-[0.55rem] pt-[0.15rem] pb-[0.28rem] lowercase">navigate</div>
