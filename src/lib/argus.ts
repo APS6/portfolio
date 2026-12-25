@@ -20,6 +20,7 @@ const history = {
       z.object({
         ...inputs,
         desktop_seconds: amount.optional(),
+        mobile_seconds: amount.optional(),
         zed_seconds: amount,
         ai_seconds: amount,
         ai_edits: amount,
@@ -35,7 +36,7 @@ const history = {
     .max(365)
     .catch([]),
   hourly: z
-    .array(z.object({ ...inputs, active_minutes: amount, coding_minutes: amount }))
+    .array(z.object({ ...inputs, active_minutes: amount, coding_minutes: amount, mobile_seconds: amount.optional() }))
     .max(48)
     .catch([]),
   year: z

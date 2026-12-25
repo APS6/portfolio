@@ -494,6 +494,15 @@ class DesktopHistory extends HTMLElement {
               points.map((r) => (r && "active_minutes" in r ? r.active_minutes * 60 : 0)),
               2,
             ),
+            ...(points.some((r) => (r && "mobile_seconds" in r ? r.mobile_seconds ?? 0 : 0) > 0)
+              ? [
+                  metric(
+                    "mobile",
+                    points.map((r) => (r && "mobile_seconds" in r ? r.mobile_seconds ?? 0 : 0)),
+                    3,
+                  ),
+                ]
+              : []),
             metric(
               "editor",
               points.map((r) => (r && "coding_minutes" in r ? r.coding_minutes * 60 : 0)),
@@ -507,6 +516,15 @@ class DesktopHistory extends HTMLElement {
                     "desktop",
                     rows.map((r) => r.desktop_seconds!),
                     2,
+                  ),
+                ]
+              : []),
+            ...(rows.some((r) => (r.mobile_seconds ?? 0) > 0)
+              ? [
+                  metric(
+                    "mobile",
+                    rows.map((r) => r.mobile_seconds ?? 0),
+                    3,
                   ),
                 ]
               : []),
@@ -543,7 +561,7 @@ class DesktopHistory extends HTMLElement {
         .join("");
       plot(
         readings,
-        this.range === 365 ? "weekly time at the computer" : "time at the computer",
+        this.range === 365 ? "weekly screen time" : "screen time",
         labels,
         lines,
         duration,
